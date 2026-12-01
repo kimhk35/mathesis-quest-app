@@ -1,0 +1,45 @@
+# 수학사 모험 맥 앱(.dmg) — 애플 칩용·인텔용을 따로 만들어 같은 이름의 릴리스에 올린다.
+# 이 저장소에는 이미 공개된 게임 묶음(www/quest)과 앱 포장 설정(desktop/)만 있다. 게임 원본은 비공개 저장소에 있다.
+# 실행: Actions → mac-app → Run workflow (tag = 올릴 릴리스 이름, 예 v1.0.0). 릴리스는 먼저 만들어 두어야 한다.
+name: mac-app
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'dmg를 올릴 릴리스 이름 (예 v1.0.0)'
+        required: true
+permissions:
+  contents: write
+jobs:
+  mac:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: aarch64-apple-darwin
+            name: arm64
+          - target: x86_64-apple-darwin
+            name: x64
+    runs-on: macos-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - name: Tauri CLI
+        run: npm ci
+      - name: Build dmg
+        working-directory: desktop
+        run: npx tauri build --target ${{ matrix.target }} --bundles dmg
+      - name: Upload to release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          f=$(ls desktop/src-tauri/target/${{ matrix.target }}/release/bundle/dmg/*.dmg | head -1)
+          cp "$f" "mathesis-quest-mac-${{ matrix.name }}.dmg"
+          ls -la "mathesis-quest-mac-${{ matrix.name }}.dmg"
+          gh release upload "${{ inputs.tag }}" "mathesis-quest-mac-${{ matrix.name }}.dmg" --clobber

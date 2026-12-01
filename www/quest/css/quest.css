@@ -1,0 +1,2488 @@
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.5;
+  background-image:radial-gradient(ellipse at 50% -10%,var(--gold-soft),transparent 60%)}
+#app{min-height:100%;display:flex;flex-direction:column;align-items:center}
+.screen{width:100%;max-width:520px;min-height:100vh;padding:20px 16px 32px;display:flex;flex-direction:column;align-items:center;gap:16px;position:relative}
+h1,h2{font-family:var(--serif);font-weight:600;letter-spacing:-.01em;text-align:center}
+h1{font-size:clamp(22px,6vw,30px)} h2{font-size:clamp(20px,5vw,24px);color:var(--gold-2)}
+.banner{width:100%;background:var(--gold-soft);border:1px solid var(--gold-line);color:var(--gold-2);border-radius:10px;padding:10px 14px;font-size:14px;text-align:center}
+.gate{width:min(300px,80%);height:auto;margin-top:12px}
+.motto{font-family:var(--serif);color:var(--gold-2);text-align:center;font-size:clamp(16px,4.4vw,20px);line-height:1.6;max-width:22em}
+.stack{width:100%;display:flex;flex-direction:column;gap:12px;align-items:stretch}
+.btn{font:inherit;font-family:var(--serif);font-size:17px;font-weight:600;color:var(--ink);background:var(--raise);
+  border:1px solid var(--gold-line);border-radius:12px;padding:14px 18px;min-height:48px;cursor:pointer;text-align:center}
+.btn:hover{border-color:var(--gold);background:var(--gold-soft)}
+.btn:focus-visible,.field:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.btn.primary{background:var(--gold);color:var(--bg);border-color:var(--gold)}
+.btn.ghost{background:transparent;border-color:var(--line);color:var(--ink-2);font-weight:500}
+.btn:disabled{opacity:.4;cursor:not-allowed;background:var(--sunk)}
+/* 점검 F2: 꺼진 금색 단추(이름 짓기 전의 「시작」)도 글자가 보이게 — 금색 바탕이 빠지면 글자색(--bg)이 바탕과 같아 빈 상자처럼 보였다 */
+.btn.primary:disabled{color:var(--ink-3);border-color:var(--line);opacity:.85}
+.btn small{display:block;font-family:var(--sans);font-weight:400;font-size:13px;color:var(--ink-3);margin-top:2px}
+/* 점검 F3: 금색 바탕 단추 안의 작은 설명 글은 단추 글자색 그대로(회색 --ink-3은 금색 위에서 대비가 낮다) */
+.btn.primary small{color:inherit}
+.field{font:inherit;font-size:18px;color:var(--ink);background:var(--sunk);border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-height:48px;width:100%;text-align:center}
+.hint{color:var(--ink-3);font-size:14px;text-align:center}
+
+/* ── 게임 무대(지도·도시·대화): 휴대폰은 꽉 차게, PC는 화면예시-v3처럼 세로 기기 틀 */
+:root{--frame:#06080c;--frame-2:#222a36;--veil:rgba(8,6,4,.7);--talk-bg:rgba(17,21,29,.94);--seal-bg:rgba(11,14,20,.82);--label-bg:rgba(11,14,20,.78);
+  --heart:#ef7ca5;--art-bg:#1a120c;--scrim:rgba(10,7,4,.62);--scrim-2:rgba(10,7,4,.34); /* 그림 위 그늘: 테마와 상관없이 어둡게 */
+  --dock-bg:rgba(17,21,29,.86)}
+:root[data-theme='light'],:root[data-mtheme='light']{--frame:#e3dccd;--frame-2:#cfc6b4;--veil:rgba(246,243,236,.5);--talk-bg:rgba(255,253,249,.95);--seal-bg:rgba(255,253,249,.9);--label-bg:rgba(255,253,249,.85);
+  --heart:#c2457a;--dock-bg:rgba(255,253,249,.88)}
+.stage{position:relative;width:100%;max-width:480px;height:100vh;height:100dvh;min-height:560px;overflow:hidden;background:var(--sunk);isolation:isolate}
+@media (min-width:700px){
+  #app{justify-content:center}
+  .stage{height:min(860px,calc(100dvh - 40px));margin:20px auto;border-radius:32px;border:1px solid var(--line);
+    box-shadow:0 0 0 8px var(--frame),0 0 0 9px var(--frame-2),0 40px 80px -30px rgba(0,0,0,.9)}
+}
+
+/* 머리줄 */
+.hud{position:absolute;inset:0 0 auto 0;padding:18px 18px 10px;display:flex;align-items:center;gap:10px;z-index:5;
+  background:linear-gradient(var(--bg) 40%,transparent)}
+.lv{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-family:var(--display);font-size:17px;flex:none;
+  background:conic-gradient(var(--gold) 0 var(--p,0%),var(--line) var(--p,0%) 100%);position:relative}
+.lv::before{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--bg)}
+.lv span{position:relative}
+.who{flex:1;min-width:0;line-height:1.25}
+.who b{font-family:var(--serif);font-size:15px;font-weight:600}
+.who em{display:block;font-style:normal;color:var(--ink-3);font-size:12px}
+.who .era{margin-left:8px;font-size:12px;color:var(--gold-2);white-space:nowrap} /* 도시의 시대(8장: 두 괴팅겐 1812년·1854년을 가림) */
+.coin{display:flex;align-items:center;gap:6px;font-family:var(--display);font-size:16px;color:var(--gold-2);flex:none;
+  padding:5px 10px 5px 6px;border:1px solid var(--gold-line);border-radius:999px;background:var(--gold-soft)}
+.coin i{width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#f3dca0,#a9884a);display:inline-block;box-shadow:inset 0 0 0 2px rgba(0,0,0,.18)}
+.coin small{font-family:var(--sans);font-size:12px;color:var(--ink-3)} /* 점검 F10: 폰에서도 12px */
+
+/* 도시 */
+/* 배경 그림(art.js backdrop): 흐린 그림이 빈 곳을 채우고, 3:2 그림판(.art-stage)이 그 위에 놓인다.
+   그림판 폭 --w: 가로 화면은 꽉 덮기(cover), 좁은 세로 화면은 그림 가로 28~80%가 화면 폭에 들어오게(192cqw).
+   --cx: 가로로 남을 때 화면 가운데에 올 그림 위치(0~1). */
+.backdrop{position:absolute;inset:0;overflow:hidden;container-type:size;background:var(--art-bg)}
+.art-fill{position:absolute;inset:-48px;background:center/cover no-repeat;filter:blur(28px) saturate(1.1) brightness(.8);will-change:filter}
+.art-stage{--cx:.54;--w:min(max(100cqw,150cqh),192cqw);--h:calc(var(--w) * 2 / 3);position:absolute;width:var(--w);height:var(--h);
+  left:clamp(100cqw - var(--w),50cqw - var(--w) * var(--cx),0px);top:calc((100cqh - var(--h)) / 2)}
+.art-stage>.art{position:absolute;inset:0;width:100%;height:100%;display:block;user-select:none;-webkit-user-select:none;pointer-events:none}
+/* 그림이 상자를 다 못 덮을 때(세로 휴대폰): 위아래 가장자리를 흐린 채움 속으로 부드럽게 녹인다 */
+@container (max-aspect-ratio:25/32){
+  .pano .art-stage>.art{-webkit-mask-image:linear-gradient(transparent,#000 18%,#000 82%,transparent);mask-image:linear-gradient(transparent,#000 18%,#000 82%,transparent)}
+}
+/* 글이 놓이는 곳(위 머리줄·아래 메뉴/대사)만 살짝 어둡게. 인장(.places)은 이 막 위에 있다. */
+.backdrop::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:linear-gradient(var(--scrim) 0,transparent 18%,transparent 66%,var(--scrim) 100%)}
+
+/* 도시 */
+.city{background:var(--art-bg)}
+.pano-box{position:absolute;inset:0}
+.city .hud{background:linear-gradient(var(--scrim-2),transparent)} /* 그림 위: 위쪽 그늘은 .backdrop::after가 맡는다 */
+/* 그림 위 머리줄·차례 줄: 늘 어두운 그늘 위에 있으므로 밝은 테마에서도 어두운 테마의 글자·금색 값을 쓴다 */
+.city .hud,.has-art .hud,.has-art .turns{--bg:#0b0e14;--raise:#191f29;--line:#2a3240;--ink:#f0eadd;--ink-2:#c2c6cd;--ink-3:#b3b9c3;
+  --gold:#d6b36a;--gold-2:#e9cd92;--gold-3:#a9884a;--gold-soft:rgba(214,179,106,.12);--gold-line:rgba(214,179,106,.36);
+  --me-bg:#1f2836;--me-fig:#9098a5;--foe-chip:#2a1a12;--hurt:#ff9357;color:var(--ink);text-shadow:0 1px 3px rgba(0,0,0,.85)}
+.places{position:absolute;inset:0;z-index:2}
+.place{--s:46px;position:absolute;display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;z-index:3;
+  transform:translate(-50%,calc(var(--s) / -2 - 4px)); /* 좌표 = 인장 동그라미의 가운데 */
+  background:none;border:0;padding:4px;color:var(--ink);font:inherit;-webkit-tap-highlight-color:transparent}
+.seal{position:relative;width:var(--s,46px);height:var(--s,46px);border-radius:50%;display:grid;place-items:center;background:var(--seal-bg);
+  border:1.5px solid var(--gold);box-shadow:0 0 0 4px var(--gold-soft),0 6px 16px rgba(0,0,0,.45);transition:transform .15s}
+.seal svg{width:24px;height:24px;stroke:var(--gold-2);fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.place:hover .seal,.place:focus-visible .seal{transform:scale(1.08)}
+.place:focus-visible{outline:none}
+.place:focus-visible .seal{outline:2px solid var(--gold-2);outline-offset:3px}
+.place.up{flex-direction:column-reverse;gap:8px;transform:translate(-50%,calc(-100% + var(--s) / 2 + 4px))}
+/* side:'r' — 그림 왼쪽 가장자리의 인장: 인장 가운데는 좌표 그대로, 이름표는 인장 왼쪽 끝에서 오른쪽으로 뻗는다(좁은 폰 화면에서 잘리지 않게) */
+.place.side-r{align-items:flex-start;transform:translate(calc(var(--s) / -2 - 4px),calc(var(--s) / -2 - 4px))}
+/* side:'l' — 그림 오른쪽 가장자리의 인장(6장 하인베르크 숲): 이름표는 인장 오른쪽 끝에서 왼쪽으로 뻗는다 */
+.place.side-l{align-items:flex-end;transform:translate(calc(-100% + var(--s) / 2 + 4px),calc(var(--s) / -2 - 4px))}
+/* 위로 + 옆으로(ui/place-fit.js가 좁은 화면에서 고르는 자리): 이름표는 인장 위에서 오른쪽·왼쪽으로 뻗는다 */
+.place.up.side-r{align-items:flex-start;transform:translate(calc(var(--s) / -2 - 4px),calc(-100% + var(--s) / 2 + 4px))}
+.place.up.side-l{align-items:flex-end;transform:translate(calc(-100% + var(--s) / 2 + 4px),calc(-100% + var(--s) / 2 + 4px))}
+.place .label{font-family:var(--serif);font-size:13px;font-weight:600;padding:2px 8px;border-radius:6px;background:var(--label-bg);white-space:nowrap;
+  box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.place .label small{font-size:inherit;font-weight:500;color:var(--gold-2)}
+/* 두 줄 이름표(ui/place-fit.js가 자리가 막힐 때만 고름): '· 본 이야기'를 아랫줄로 */
+.place.wrap .label{white-space:normal;word-break:keep-all;max-width:9em;text-align:center;line-height:1.3}
+.place.wrap .label small{display:block}
+.place.main{--s:56px}
+.place.main .seal{background:var(--gold);border-color:var(--gold-2)}
+.place.main .seal svg{stroke:#15110a;width:28px;height:28px}
+:root[data-theme='light'] .place.main .seal svg,:root[data-mtheme='light'] .place.main .seal svg{stroke:#fffdf9}
+.place.quest .seal{animation:call 2.4s ease-in-out infinite}
+.seal .mark{position:absolute;right:-6px;top:-6px;width:18px;height:18px;border-radius:50%;background:var(--sea);color:#fff;font:700 12px/18px var(--sans);text-align:center;font-style:normal}
+@keyframes call{0%,100%{box-shadow:0 0 0 4px rgba(93,156,236,.12),0 6px 16px rgba(0,0,0,.5)}50%{box-shadow:0 0 0 10px rgba(93,156,236,0),0 0 18px rgba(93,156,236,.55)}}
+.dock{position:absolute;inset:auto 0 0 0;height:72px;display:grid;grid-template-columns:repeat(4,1fr);z-index:5;
+  border-top:1px solid var(--gold-line);background:var(--dock-bg);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);padding-bottom:env(safe-area-inset-bottom)}
+.dock button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font:inherit;font-size:12px;color:var(--ink-2);
+  background:none;border:0;cursor:pointer;min-height:48px}
+.dock button:hover,.dock button.on{color:var(--gold-2)}
+.dock button:focus-visible{outline:2px solid var(--gold);outline-offset:-4px;border-radius:10px}
+.dock button.has-new{position:relative;color:var(--gold-2)}
+.dock .dock-new{position:absolute;top:10px;left:calc(50% + 9px);width:10px;height:10px;border-radius:50%;background:#e0533d;box-shadow:0 0 0 2px var(--bg)}
+.dock svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.toast{position:absolute;left:50%;bottom:86px;transform:translateX(-50%);z-index:8;background:var(--raise);border:1px solid var(--gold-line);
+  color:var(--ink);font-size:13px;padding:8px 14px;border-radius:18px;animation:fadein .2s ease-out;
+  width:max-content;max-width:calc(100% - 32px);text-align:center;word-break:keep-all;line-height:1.45} /* 점검 F12: 긴 알림(대기 자리 안내)은 화면 안에서 줄을 바꾼다(양옆 16px) */
+@keyframes fadein{from{opacity:0;transform:translate(-50%,6px)}}
+
+/* 대사 상자(v3) */
+.talk-box{position:relative;display:flex;gap:12px;align-items:flex-start;padding:14px 16px 18px 12px;border-radius:16px;
+  background:var(--talk-bg);border:1px solid var(--gold-line);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  box-shadow:0 18px 40px -18px rgba(0,0,0,.7);min-height:94px;cursor:pointer}
+.talk-face{width:64px;height:64px;border-radius:12px;object-fit:cover;border:1px solid var(--gold-line);flex:none;background:var(--raise)}
+div.talk-face{display:grid;place-items:center}
+div.talk-face svg{fill:var(--ink-3)}
+div.talk-face.npc{background:var(--sunk)}
+div.talk-face.npc svg{fill:var(--gold-3)}
+.talk-body{flex:1;min-width:0}
+.talk-name{font-family:var(--serif);color:var(--gold-2);font-size:14px;font-weight:600}
+.talk-text{font-family:var(--serif);font-size:15px;line-height:1.6;margin-top:2px;min-height:3.2em;word-break:keep-all;overflow-wrap:anywhere}
+.talk-box:focus,.talk-screen:focus{outline:none}
+.talk-box.narration{padding-left:18px;align-items:center}
+.talk-box.narration .talk-text{color:var(--ink-2);margin-top:0}
+.talk-box .next{position:absolute;right:14px;bottom:6px;color:var(--gold);font-size:11px;opacity:0;transition:opacity .15s}
+.talk-box.ready .next{opacity:1;animation:bob 1.2s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(3px)}}
+.talk-box.idle{position:absolute;left:12px;right:12px;bottom:84px;z-index:6;min-height:0}
+.talk-box.idle .talk-text{min-height:0}
+.veil{position:absolute;inset:0;background:linear-gradient(transparent 38%,var(--veil) 72%,var(--veil));z-index:1}
+.talk-wrap{position:absolute;left:12px;right:12px;bottom:max(16px,env(safe-area-inset-bottom));z-index:4;display:flex;flex-direction:column;gap:10px}
+.choices{display:flex;flex-direction:column;gap:8px}
+.choices:empty{display:none}
+.choice{display:flex;align-items:center;gap:10px;text-align:left;font:inherit;font-family:var(--serif);font-size:15px;font-weight:500;line-height:1.45;
+  color:var(--ink);background:var(--talk-bg);border:1px solid var(--gold-line);border-radius:12px;padding:10px 14px 10px 10px;min-height:48px;cursor:pointer;
+  word-break:keep-all;animation:rise .22s ease-out both}
+.choice:nth-child(2){animation-delay:.05s}.choice:nth-child(3){animation-delay:.1s}.choice:nth-child(4){animation-delay:.15s}
+.choice:hover,.choice:focus-visible{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 14%,var(--surface));outline:none}
+.choice .key{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font:600 12px/1 var(--display);
+  color:var(--gold-2);border:1px solid var(--gold-line);background:var(--gold-soft)}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}}
+.heart-pop{position:absolute;left:40px;top:-8px;z-index:6;color:var(--heart);pointer-events:none;animation:heart 1.3s ease-out forwards}
+.heart-pop svg{fill:currentColor;filter:drop-shadow(0 0 8px rgba(239,124,165,.6));display:block}
+@keyframes heart{0%{opacity:0;transform:translateY(8px) scale(.5)}20%{opacity:1;transform:translateY(0) scale(1.15)}35%{transform:scale(1)}100%{opacity:0;transform:translateY(-38px) scale(.9)}}
+
+/* 시간 지도 */
+.map{display:flex;flex-direction:column;background:var(--bg);
+  background-image:radial-gradient(ellipse at 50% 45%,var(--gold-soft),transparent 65%)}
+.map-head{padding:18px 18px 4px;text-align:center}
+.map-head h1{font-size:22px;color:var(--gold-2)}
+.map-head p{font-size:12px;color:var(--ink-3);letter-spacing:.04em;margin-top:2px}
+.map-area{flex:1;min-height:0;position:relative;container-type:size;display:grid;place-items:center}
+.map-box{position:relative;width:min(100cqw,calc(100cqh * 760 / 830));aspect-ratio:760/830}
+.map-board{position:absolute;inset:0;width:100%;height:100%;color:var(--gold);overflow:visible}
+.m-ring{stroke:var(--hair);stroke-width:1.2;stroke-dasharray:2 10}
+.m-spiral{stroke:var(--gold);stroke-opacity:.09;stroke-width:1.2}
+.m-thread{stroke:var(--gold);stroke-opacity:.55;stroke-width:2.6;stroke-dasharray:2 9;stroke-linecap:round}
+.m-rel{stroke:var(--gold);stroke-opacity:.7;stroke-width:2.2}
+.m-rel.side{stroke-opacity:.28;stroke-width:1.4}
+.m-thread.lit,.m-rel.lit{stroke-opacity:1}
+.map-nodes{position:absolute;inset:0}
+.node{position:absolute;transform:translate(-50%,-50%);width:36px;height:36px;padding:0;border:0;background:none;cursor:pointer;display:grid;place-items:center;z-index:2;
+  -webkit-tap-highlight-color:transparent;color:var(--ink-3)}
+.node.stone{width:28px;height:28px;z-index:1}
+.node:is(.open,.glow){z-index:3}
+.node .dot{width:16px;height:16px;border-radius:50%;background:var(--sunk);border:1.5px solid var(--gold-3);opacity:.6;transition:transform .15s}
+.node.stone .dot{width:9px;height:9px;border-color:var(--ink-3);opacity:.7}
+.node:is(.open,.glow) .dot{width:24px;height:24px;opacity:1;border:2px solid var(--gold-2);background:radial-gradient(circle at 38% 35%,#f3dca0,var(--gold) 60%,var(--gold-3));
+  box-shadow:0 0 0 5px var(--gold-soft),0 0 22px var(--gold);animation:glow 2.6s ease-in-out infinite}
+@keyframes glow{50%{box-shadow:0 0 0 9px rgba(214,179,106,.06),0 0 30px var(--gold)}}
+.node .nlabel{position:absolute;top:calc(50% + 14px);left:50%;transform:translateX(-50%);white-space:nowrap;font-family:var(--serif);font-size:11px;font-weight:500;color:var(--ink-3);
+  text-shadow:0 1px 3px var(--bg),0 0 6px var(--bg)}
+.node.lab-l .nlabel{left:-4px;transform:none}
+.node.lab-r .nlabel{left:auto;right:-4px;transform:none}
+.node:is(.open,.glow) .nlabel{color:var(--gold-2);font-size:13px;font-weight:700;top:calc(50% + 17px)}
+.node.sel .dot{transform:scale(1.25);opacity:1;border-color:var(--gold-2);box-shadow:0 0 0 4px var(--gold-soft)}
+.node:is(.open,.glow).sel .dot{box-shadow:0 0 0 6px var(--gold-line),0 0 26px var(--gold)}
+.node.sel .nlabel{color:var(--gold-2)}
+/* 점검 F4: 다음에 들를 징검다리(열렸지만 아직 안 본 칸)의 이름표. lab-u = 점 위, 점 가운데에서 오른쪽으로(1장 뒤 에우독소스 — 아래·왼쪽은 엘레아 점·이름표 자리) */
+.map-nodes .node.lab-u .nlabel{top:auto;bottom:calc(50% + 12px);left:50%;transform:none}
+.node.next-stone .nlabel{z-index:1}
+.node:focus-visible{outline:none}
+.node:focus-visible .dot{outline:2px solid var(--gold-2);outline-offset:4px}
+.map-card{margin:0 12px 14px;padding:14px;border-radius:18px;background:var(--surface);border:1px solid var(--gold-line);display:flex;flex-direction:column;gap:10px;
+  box-shadow:0 -10px 30px -20px rgba(0,0,0,.8)}
+.card-top{display:flex;gap:12px;align-items:center}
+.card-face{width:56px;height:56px;border-radius:12px;object-fit:cover;border:1px solid var(--gold-line);flex:none;background:var(--raise)}
+.card-face.dim{filter:grayscale(.85) brightness(.75);opacity:.85}
+.card-title b{display:block;font-family:var(--serif);font-size:18px;font-weight:700;color:var(--gold-2);line-height:1.25}
+.card-title em{display:block;font-style:normal;font-size:12px;color:var(--ink-3);margin-top:2px}
+.card-line{font-family:var(--serif);font-size:14px;line-height:1.6;color:var(--ink-2);word-break:keep-all}
+.map-card .lock{font-size:13px;color:var(--gold);display:flex;align-items:center;gap:6px}
+.map-card .lock::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--gold-3)}
+.map-card .btn{min-height:46px;padding:10px 18px}
+.map-card .btn.primary:disabled{color:var(--ink-3);border-color:var(--line);opacity:.7}
+
+/* ── 전투(v3): 세로 flex — 머리줄 · 차례 줄 · 괴물 마당(남는 높이) · 동료 칸 · 기술 창 */
+:root{--b-bg:#0a0d13;--hp-bg:#2a1a12;--bar-bg:#1d242f;--foe-chip:#2a1a12;--card-bg:rgba(17,21,29,.92);--me-bg:#1f2836;--me-fig:#9098a5;--shade:rgba(5,7,10,.66)}
+:root[data-theme='light'],:root[data-mtheme='light']{--b-bg:#f4f0e7;--hp-bg:#f1ddd0;--bar-bg:#e6dfd2;--foe-chip:#f7e6da;--card-bg:rgba(255,253,249,.94);--me-bg:#ece5d7;--me-fig:#8a8070;--shade:rgba(40,32,20,.35)}
+.battle{display:flex;flex-direction:column;background-color:var(--b-bg);
+  background-image:linear-gradient(var(--grid-major) 1px,transparent 1px),linear-gradient(90deg,var(--grid-major) 1px,transparent 1px),
+  linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:78px 78px,78px 78px,13px 13px,13px 13px}
+.battle .hud{position:relative;inset:auto;flex:none;padding-bottom:6px}
+/* 전투 배경 그림(성문 밖·학당). 그림은 늘 꽉 덮고(z-index -1: 모든 칸 아래), 위·아래·괴물 뒤를 어둡게 눌러 글과 금색 선이 잘 보이게 한다. */
+.battle.has-art{background:var(--art-bg)}
+.battle.has-art .hud{background:none}
+.b-art{z-index:-1}
+.b-art .art-stage{--w:max(100cqw,150cqh);--cx:.5}
+.b-art[data-art="battle-boss"] .art-stage{--cx:.6} /* 세로 화면에서 회랑 끝(소실점)이 보이게 */
+.b-art .art{animation:drift 48s ease-in-out infinite alternate;transform-origin:50% 40%}
+@keyframes drift{from{transform:scale(1.02)}to{transform:scale(1.08) translate(-1%,-.6%)}}
+.b-art::after{background:linear-gradient(var(--scrim) 0,var(--scrim-2) 10%,transparent 24%,rgba(10,7,4,.08) 40%,rgba(10,7,4,.6) 68%,rgba(10,7,4,.85) 100%)}
+.has-art .arena::before{content:"";position:absolute;inset:-4% -6% 0;z-index:-1;pointer-events:none;
+  background:radial-gradient(ellipse 52% 50% at 50% 46%,rgba(8,6,4,.62),rgba(8,6,4,.32) 55%,transparent 75%)}
+.has-art .monster{filter:drop-shadow(0 0 1.5px rgba(0,0,0,.95)) drop-shadow(0 2px 8px rgba(0,0,0,.75)) drop-shadow(0 0 16px rgba(233,205,146,.28))}
+/* 괴물 자리는 늘 어두운 그늘 위에 있으므로 테마와 상관없이 밝은 금색·글자(어두운 테마 값) */
+.has-art .arena{--gold:#d6b36a;--gold-2:#e9cd92;--gold-3:#a9884a;--gold-line:rgba(214,179,106,.36);--gold-soft:rgba(214,179,106,.12);--hurt:#ff9357;--hp-bg:#2a1a12}
+:root .has-art .arena .weak:not(.unknown){color:#15110a}
+.has-art .foe{color:#f5efe2}
+.has-art .foe-name,.has-art .foe-meta .sub,.has-art .log{text-shadow:0 1px 2px rgba(0,0,0,.95),0 0 12px rgba(0,0,0,.7)}
+.has-art .foe-meta .sub,.has-art .log{color:#d6d0c4}
+.has-art .log .last{color:#f5efe2}
+.has-art .weak.unknown,.has-art .fstat{color:#e9cd92;border-color:rgba(233,205,146,.55);background:rgba(10,7,4,.45)}
+.has-art .pm{background:var(--card-bg);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.has-art .pm.empty{background:rgba(10,7,4,.5);opacity:1;color:#d6d0c4;border-color:rgba(214,179,106,.36)}
+.has-art .skills{backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.has-art .hp{box-shadow:0 0 0 1px rgba(0,0,0,.5)}
+.turns{flex:none;display:flex;align-items:center;gap:6px;padding:2px 18px 4px;min-height:42px;font-size:11px;color:var(--ink-3);z-index:2}
+.turns .lbl{margin-right:2px}
+.turns .t{width:28px;height:28px;border-radius:50%;overflow:hidden;border:1.5px solid var(--line);background:var(--raise);flex:none;display:grid;place-items:center}
+.turns .t img{width:100%;height:100%;object-fit:cover}
+.turns .t img.mini-art{object-position:50% 45%}
+.turns .t .me{display:grid;place-items:center;width:100%;height:100%;background:var(--me-bg)}
+.turns .t .me svg{fill:var(--me-fig)}
+.turns .t.now{border-color:var(--gold);box-shadow:0 0 0 3px var(--gold-soft);width:34px;height:34px}
+.turns .t.enemy{background:var(--foe-chip);border-color:var(--hurt)}
+.turns .t.enemy svg{width:100%;height:100%;fill:none;stroke:var(--hurt);stroke-width:1.2;stroke-linecap:round;stroke-linejoin:round}
+
+.arena{flex:1 1 auto;min-height:150px;display:flex;flex-direction:column;align-items:stretch;padding:0 12px;position:relative}
+.foes{flex:1 1 auto;min-height:0;display:flex;justify-content:center;align-items:stretch;gap:8px}
+.foe{position:relative;flex:1 1 0;min-width:0;max-width:320px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:none;border:1px solid transparent;border-radius:16px;padding:2px 4px 6px;color:var(--ink);font:inherit;cursor:default;-webkit-tap-highlight-color:transparent}
+.foe .art{flex:0 1 min(62vw,250px);min-height:56px;width:100%;display:grid;place-items:center;position:relative}
+.foe .art svg{position:absolute;inset:0;width:100%;height:100%}
+.foe .art img{position:absolute;inset:3%;width:94%;height:94%;object-fit:contain;pointer-events:none;user-select:none}
+.foe-name{display:block;font-family:var(--serif);font-size:17px;font-weight:700;margin-top:4px;line-height:1.25;text-align:center;word-break:keep-all}
+.foe-meta{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 8px;align-items:center;margin-top:5px;font-size:12px}
+.foe-meta .sub{color:var(--ink-3)}
+.weak{color:#15110a;background:var(--gold);padding:1px 8px;border-radius:999px;font-weight:600;white-space:nowrap}
+:root[data-theme='light'] .weak:not(.unknown),:root[data-mtheme='light'] .weak:not(.unknown){color:#fffdf9}
+.weak.unknown{background:transparent;color:var(--gold-2);border:1px dashed var(--gold-line);font-weight:500}
+/* 적 상태 표(부풂·회복·믿음): 약점 표의 빈 테 모양을 그대로, 실선으로 */
+.foe-states{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin-top:4px;font-size:11px}
+.foe-states:empty{display:none}
+.fstat{background:transparent;color:var(--gold-2);border:1px solid var(--gold-line);padding:0 7px;border-radius:999px;font-weight:600;white-space:nowrap}
+/* 7장 깜빡임 '없음': 오려 낸 괴물 그림의 밝기(opacity)만 낮춘다(코드 도형 없음). 움직임 줄임이면 전역 규칙이 전환을 없앤다 */
+.foe .art .monster{transition:opacity .45s ease}
+.foe.blink-off .art .monster{opacity:.35}
+/* 7장 수렴 판정: 파티 카드의 상태 표(적 카드와 같은 fstat). 폰에서 기술 창이 줄지 않게 카드 높이를 늘리지 않고 아래 테두리에 걸쳐 단다 */
+.pm-states{position:absolute;right:8px;bottom:-8px;display:flex;gap:3px;font-size:9.5px;line-height:13px;z-index:1}
+.pm-states .fstat,.has-art .pm-states .fstat{padding:0 6px;background:var(--surface)}
+@media (min-width:700px){.pm-states{font-size:11px;line-height:15px;bottom:-9px}}
+/* 8장 뒤섞기: 보스 그림 아래 그린 카드 조각(fx-number-card) 셋 + 게임이 얹는 글('순서 ×1.5'), 꼭대기 카드는 금빛 테두리. 폰(좁은 화면)에서는 빼고 상태 표 글만 */
+.shuf-cards{display:flex;justify-content:center;gap:6px;margin-top:2px}
+.shuf-card{position:relative;width:62px;height:66px;display:grid;place-items:center}
+.shuf-card img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;user-select:none}
+.shuf-card .sc-text{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;color:#2a1d0e;line-height:1;white-space:nowrap}
+.shuf-card b{font-size:12px;font-weight:700}
+.shuf-card small{font-size:12px;font-weight:600}
+.shuf-card.top .sc-text{color:#6b3f06}
+.shuf-card.top b,.shuf-card.top small{font-weight:800}
+.shuf-card.top img{filter:drop-shadow(0 0 4px rgba(233,205,146,.95))}
+.fstat[data-stat="shuf"] b{font-weight:800}
+/* 9장 톱니(되튐) · 오차 정함(되튐 막음): 글 배지만(코드 도형 없음) */
+.fstat[data-stat="saw"]{color:#f0b37a;border-color:rgba(240,179,122,.6)}
+.fstat[data-stat="noback"]{color:#9fd0c8;border-color:rgba(159,208,200,.55)}
+.fstat[data-stat="shuffle"]{color:#f0b37a;border-color:rgba(240,179,122,.6)}
+.sk .sk-swap{margin-left:6px;font-size:12px;font-weight:600;color:var(--gold-2);white-space:nowrap}
+@media (max-width:1023px),(orientation:portrait){.shuf-cards{display:none}}
+.hp{display:block;width:min(220px,90%);height:6px;border-radius:3px;background:var(--hp-bg);margin-top:8px;overflow:hidden}
+.hp i{display:block;height:100%;background:linear-gradient(90deg,#ff7a45,var(--hurt));transition:width .6s}
+.foes.many .foe-name{font-size:15px}
+/* 10장 마지막 싸움: 집중력 막대 대신 이름 막대 — 금빛 낱말(글자)만, 코드로 그린 도형 없음. 그림자는 붙은 이름마다 2D scale로 작아진다(--shrink).
+   이름이 붙으면 그 장 보스 그림이 0.8초 비쳤다 사라진다(.name-flash — 움직임 줄임이면 화면이 만들지 않는다) */
+.name-bar{display:flex;flex-direction:column;align-items:center;gap:3px;margin-top:6px;max-width:100%}
+.nb-count{font-size:12.5px;font-weight:700;color:var(--gold);letter-spacing:.02em}
+.nb-words{display:flex;flex-wrap:wrap;justify-content:center;gap:1px 9px;max-width:min(320px,100%)}
+.nb-word{font-family:var(--serif);font-size:12px;font-weight:700;color:var(--gold-2);white-space:nowrap}
+.name-say{margin:4px 0 0;max-width:min(320px,100%);font-size:12px;line-height:1.35;color:var(--ink-2);text-align:center;word-break:keep-all}
+.name-say:empty{display:none}
+.name-say b{color:var(--gold);font-weight:700}
+.has-art :is(.nb-count,.nb-word,.name-say){text-shadow:0 1px 2px rgba(0,0,0,.95),0 0 12px rgba(0,0,0,.7)}
+.has-art .name-say{color:#e6dfd0}
+.foe.finale .art .monster{scale:var(--shrink,1);transition:scale .6s ease}
+/* 폰: 금빛 낱말 목록은 빼고 '이름 n / 11' 한 줄만(붙인 이름은 기록 줄에 남는다) — 이름이 늘어도 그림자 칸이 눌리지 않게 높이 고정(사용자 2026-11-28) */
+@media (max-width:1023px),(orientation:portrait){
+  .foe.finale .nb-words{display:none}
+  .foe.finale .art{flex:none;height:clamp(90px,12.5vh,140px)}
+  .foe.finale .name-say{flex:none;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+}
+.foe .art img.name-flash{z-index:2;opacity:0;animation:nameflash .8s ease-out both}
+@keyframes nameflash{20%,70%{opacity:.95}100%{opacity:0}}
+.rise{width:100%;max-width:520px;display:flex;flex-direction:column;gap:10px}
+.rise .actions{display:flex;justify-content:flex-end}
+/* 휴대폰 세로: 괴물 그림을 크게 — 기술 목록은 남는 높이 안에서 스스로 스크롤한다(머리·도망 줄은 고정) */
+@media (max-width:1023px),(orientation:portrait){ /* 700~1023px에서도 무대는 휴대폰 틀(480px)이라 같은 규칙 */
+  .arena{min-height:min(320px,44dvh)}
+  .foes.many .foe .art{flex-basis:min(42vw,200px)}
+  .battle .skills{flex:0 1 auto;min-height:0;display:flex;flex-direction:column}
+  .battle .sk-list{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-bottom:12px;
+    -webkit-mask-image:linear-gradient(#000 calc(100% - 18px),transparent);mask-image:linear-gradient(#000 calc(100% - 18px),transparent)} /* 아래쪽이 흐려져 더 있음을 알린다 */
+  .battle .sk-head,.battle .back{flex:none}
+}
+.foes.many .foe-meta .sub{display:none}
+.foe.target{cursor:pointer;border-color:var(--gold-line);background:var(--gold-soft);animation:aim 1.4s ease-in-out infinite}
+.foe.target:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+@keyframes aim{50%{border-color:var(--gold)}}
+.foe.down>:not(.dmg){opacity:.28;filter:grayscale(1)}
+.log{flex:none;min-height:2.9em;margin:2px 0 4px;text-align:center;font-family:var(--serif);font-size:12.5px;line-height:1.45;color:var(--ink-3);display:flex;flex-direction:column;justify-content:flex-end}
+.log .last{color:var(--ink-2)}
+/* 4장 미리 보기(유율법·흐름 읽기): 기록 위 금빛 한 줄 — 움직임 없음 */
+.log .foresee{color:var(--gold-2);font-size:.92em}
+.has-art .log .foresee{color:#e9cd92}
+/* 10장 Task 8: '오차 정함' 배지를 누르면 기록 위에 뜨는 뜻 한 줄(배지와 같은 빛) · 누를 수 있는 배지는 물음 커서 */
+.log .bhelp{color:#9fd0c8;font-size:.92em}
+.fstat.tap{cursor:help}
+.dmg{position:absolute;right:4%;top:14%;z-index:6;pointer-events:none;font-family:var(--display);font-size:34px;font-weight:600;line-height:1;color:var(--gold-2);
+  text-shadow:0 0 16px rgba(214,179,106,.7);animation:pop 1.7s ease-out forwards;text-align:center}
+.dmg small{display:block;font-family:var(--serif);font-size:13px;margin-top:3px;white-space:nowrap}
+.dmg.crit{font-size:38px}
+.foes.many .dmg{font-size:28px;right:0}
+/* 합동 기술: 세 숫자가 큰 것 → 반 → 또 반(넓이가 반씩) 크기로, 오른쪽 위에서 왼쪽 아래로 계단처럼 뜬다 */
+.dmg.combo.c1{font-size:44px}
+.dmg.combo{-webkit-text-stroke:5px rgba(18,11,4,.9);paint-order:stroke fill;text-shadow:0 0 18px rgba(236,205,140,.8),0 3px 6px rgba(0,0,0,.8)}
+.dmg.combo small{-webkit-text-stroke:0;text-shadow:0 1px 3px #000,0 0 8px #000}
+.dmg.combo.c2{font-size:32px;right:9%;top:38%}
+.dmg.combo.c3{font-size:23px;right:13%;top:58%}
+.dmg.combo.c1 small{font-size:13px}
+.foes.many .dmg.combo.c1{font-size:36px}
+.foes.many .dmg.combo.c2{font-size:26px}
+.foes.many .dmg.combo.c3{font-size:19px}
+@keyframes pop{0%{opacity:0;transform:translateY(10px) scale(.8)}14%{opacity:1;transform:none}70%{opacity:1}100%{opacity:0;transform:translateY(-16px)}}
+.hit{animation:hit .38s ease-out}
+@keyframes hit{20%{transform:translateX(-6px)}45%{transform:translateX(5px)}70%{transform:translateX(-3px)}}
+
+/* 괴물 그림 */
+.monster{overflow:visible}
+.monster .ln{fill:none;stroke:var(--gold);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.monster .ghost{fill:none;stroke:var(--gold-line);stroke-width:1.2;stroke-dasharray:3 5}
+.monster .eye{fill:var(--hurt);transform-box:fill-box;transform-origin:center;animation:blink 4s infinite}
+.monster .pupil{fill:#15110a}
+.monster .angry{fill:none;stroke:var(--hurt);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+/* 그림 괴물: 숨쉬기(2D transform 만) + 바닥 그림자(drop-shadow). 맞으면 .art 칸이 흔들리고(.hit) 그림이 번쩍인다(flash). 움직임 줄임이면 전역 규칙이 멈춘다. */
+.monster.monster-art{--ms:drop-shadow(0 7px 5px rgba(0,0,0,.6)) drop-shadow(0 0 1px rgba(0,0,0,.7));
+  transform-origin:50% 92%;filter:brightness(1) var(--ms);animation:breathe 3.6s ease-in-out infinite}
+.art.hit .monster-art.monster-art{animation:breathe 3.6s ease-in-out infinite,flash .38s ease-out;animation-delay:0s,0s}
+.m-endless-gap.monster-art{animation-delay:-.9s}
+.m-stopped-arrow.monster-art{animation-duration:2.8s}
+@keyframes breathe{0%,100%{transform:none}50%{transform:scale(1.025,1.03) translateY(-1px)}}
+@keyframes flash{0%{filter:brightness(1.8) var(--ms)}100%{filter:brightness(1) var(--ms)}}
+@keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+.m-half-step .piece{fill:rgba(214,179,106,.07);stroke:var(--gold);stroke-width:1.4;transform-box:fill-box;transform-origin:left center;
+  animation:split 3.2s ease-out infinite;animation-delay:calc(var(--i) * .12s)}
+@keyframes split{0%{opacity:0;transform:scaleX(.2)}12%{opacity:1;transform:none}85%{opacity:1}100%{opacity:.85}}
+.m-half-step .foot{stroke:var(--gold-3)}
+.m-stopped-arrow .frame{opacity:calc(.75 - var(--k) * .18);animation:instant 2.4s steps(1) infinite;animation-delay:calc(var(--k) * -.6s)}
+.m-stopped-arrow .frame .echo .ln{stroke:var(--gold-3)}
+.m-stopped-arrow .card{stroke:var(--gold-line)}
+.m-stopped-arrow .shaft{stroke-width:3}
+.m-stopped-arrow .head,.m-stopped-arrow .core{fill:rgba(214,179,106,.08);stroke-width:1.8}
+.m-stopped-arrow .trail{stroke:var(--gold-3);stroke-dasharray:4 4}
+.m-stopped-arrow .tremble{animation:tremble .22s steps(2) infinite}
+@keyframes instant{0%{opacity:.15}25%{opacity:.7}50%{opacity:.4}}
+@keyframes tremble{50%{transform:translate(.6px,-.4px)}}
+.m-endless-gap .tick{stroke:var(--gold-2);animation:tick 3.6s ease-out infinite;animation-delay:calc(var(--i) * .22s)}
+@keyframes tick{0%,4%{opacity:0}12%,88%{opacity:1}100%{opacity:0}}
+.m-endless-gap .ground{stroke:var(--line)}
+.m-endless-gap .shell{fill:rgba(214,179,106,.07)}
+.m-endless-gap .hex{stroke:var(--gold-3)}
+.m-endless-gap .far .ln{stroke:var(--gold-3)}
+.m-endless-gap .toe{fill:rgba(214,179,106,.12)}
+.m-endless-gap .stride{animation:stride 3.6s ease-in-out infinite}
+@keyframes stride{0%,100%{transform:none}45%,60%{transform:translateX(16px)}}
+
+/* 동료 칸 */
+.party{flex:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:4px 12px 8px;z-index:2}
+.pm{position:relative;border-radius:12px;background:var(--card-bg);border:1px solid var(--line);padding:6px 7px 7px;display:flex;flex-direction:column;gap:4px;min-width:0;
+  color:var(--ink);font:inherit;text-align:left}
+.pm.act{border-color:var(--gold);box-shadow:0 0 0 3px var(--gold-soft)}
+.pm.down{opacity:.45;filter:grayscale(.8)}
+button.pm.target{cursor:pointer;border-color:var(--gold-2);animation:aim 1.4s ease-in-out infinite}
+button.pm.target:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.pm.empty{border-style:dashed;background:transparent;display:grid;place-items:center;min-height:74px;color:var(--ink-3);font-size:11px;opacity:.6}
+.pm-head{display:flex;align-items:center;gap:6px;min-width:0}
+.pm-head img,.pm-head .me{width:30px;height:30px;border-radius:8px;object-fit:cover;flex:none;border:1px solid var(--gold-line)}
+.pm-head .me{background:var(--me-bg);display:grid;place-items:center;border-color:var(--line)}
+.pm-head .me svg{fill:var(--me-fig)}
+.pm-id{min-width:0;display:flex;flex-direction:column}
+.pm b{font-family:var(--serif);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.02em;font-weight:600;line-height:1.2}
+/* 9장: 여섯 글자부터인 이름(아르키메데스·바이어슈트라스)은 …로 잘리지 않게 두 줄로 (PC는 얼굴 높이와 거의 같아 칸이 4px쯤만 커진다).
+   10장 Task 8: 줄은 앞 세 글자 뒤(battle-view nameText의 wbr)에서만 바꾼다 — 바이어 / 슈트라스. 그 자리로도 모자라면(아주 긴 주인공 이름) 아무 데서나 */
+.pm.long b{white-space:normal;word-break:keep-all;overflow-wrap:anywhere;overflow:visible;line-height:1.1}
+.pm .heart{font-size:10px;color:var(--heart);letter-spacing:1px;line-height:1.3;white-space:nowrap}
+.pm .heart.lvl{color:var(--ink-3);letter-spacing:0;font-family:var(--display)}
+.bar{display:block;height:5px;border-radius:3px;background:var(--bar-bg);overflow:hidden}
+.bar i{display:block;height:100%;transition:width .5s}
+.bar i.life{background:var(--life)}
+.bar i.insp{background:var(--insight)}
+.pm small{font-size:10px;color:var(--ink-3);display:flex;justify-content:space-between;gap:4px;white-space:nowrap}
+.pop{position:absolute;right:8px;top:-6px;z-index:6;pointer-events:none;font-family:var(--display);font-size:20px;font-weight:600;line-height:1;animation:pop 1.5s ease-out forwards}
+.pm.combo-glow{animation:combo-glow 1.1s ease-out;border-color:var(--gold-2)}
+@keyframes combo-glow{0%{filter:brightness(1);box-shadow:0 0 0 0 rgba(214,179,106,0)}15%{filter:brightness(1.45);box-shadow:0 0 0 4px rgba(236,205,140,.55),0 0 26px rgba(236,205,140,.85)}55%{filter:brightness(1.2);box-shadow:0 0 0 3px rgba(236,205,140,.3),0 0 16px rgba(236,205,140,.45)}100%{filter:brightness(1);box-shadow:0 0 0 0 rgba(214,179,106,0)}}
+.pop.hurt{color:var(--hurt);text-shadow:0 0 10px rgba(255,147,87,.6)}
+.pop.heal{color:var(--life)}
+.pop.insp{color:var(--insight);left:8px;right:auto}
+
+/* 기술 창 */
+.skills{flex:none;margin:0 12px max(12px,env(safe-area-inset-bottom));border-radius:18px;background:var(--surface);border:1px solid var(--gold-line);padding:10px;z-index:3}
+.sk-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 2px 6px 4px;min-height:22px}
+.skills h3{font-family:var(--serif);font-size:13px;color:var(--gold-2);font-weight:600;margin:0}
+.cancel{font:inherit;font-size:12px;color:var(--ink-2);background:var(--raise);border:1px solid var(--line);border-radius:999px;padding:2px 12px;cursor:pointer;min-height:28px}
+.sk-list{display:flex;flex-direction:column;gap:2px}
+.sk{display:flex;flex-direction:column;gap:2px;width:100%;padding:7px 10px;border-radius:10px;text-align:left;font:inherit;color:var(--ink);
+  background:none;border:0;outline:1px solid transparent;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.sk:hover:not(:disabled){background:var(--gold-soft);outline-color:var(--gold-line)}
+.sk:focus-visible{background:var(--gold-soft);outline:2px solid var(--gold)}
+.sk.pick{background:var(--gold-soft);outline:1px solid var(--gold-line)}
+.sk:disabled{cursor:not-allowed;opacity:.42}
+.sk-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.sk b{font-family:var(--serif);font-size:15px;font-weight:600}
+.sk .cost{font-size:12px;color:var(--insight);white-space:nowrap;flex:none}
+.sk .cost.short{color:var(--hurt)}
+@media (max-width:1023px),(orientation:portrait){.sk .cost.why{font-size:10.5px;letter-spacing:-.05em}} /* 짝이 없는 까닭(긴 글) — 폰에서 기술 이름이 두 줄로 밀리지 않게 */
+.sk-right{display:flex;align-items:center;gap:8px;flex:none}
+.sk.combo{outline-color:var(--gold-line);background:linear-gradient(90deg,var(--gold-soft),transparent 70%)}
+.sk .tag.combo-tag{background:var(--gold-2);margin-right:0}
+.keycap{font-family:var(--display);font-size:11px;line-height:1;min-width:18px;padding:3px 5px;text-align:center;color:var(--ink-2);background:var(--raise);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px}
+.sk:disabled .keycap{opacity:.6}
+.sk .note{font-size:12px;color:var(--ink-3);line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:keep-all}
+.sk .tag{font-size:10px;color:#15110a;background:var(--gold);padding:0 6px;border-radius:999px;margin-left:6px;vertical-align:2px;font-family:var(--sans);font-weight:600}
+.back{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
+.back button{font:inherit;font-size:12.5px;color:var(--ink-2);padding:0;min-height:36px;border-radius:8px;background:var(--raise);border:1px solid var(--hair);cursor:pointer}
+.back button:hover:not(:disabled){border-color:var(--gold-line);color:var(--gold-2)}
+.back button:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+.back button:disabled{opacity:.4;cursor:not-allowed}
+@media (max-height:700px){.sk .note{-webkit-line-clamp:1}}
+/* 휴대폰에서 넷이 싸울 때: 카드 넷을 한 줄로 작게 — 두 줄로 쌓이면 기술 목록이 반 줄밖에 안 보인다(7장 보스는 코시 기술이 꼭 필요).
+   얼굴·이름·하트·막대·수치·상태 표(수렴 n)는 그대로 두고 크기만 줄인다. PC 가로 배치와 셋 이하 파티는 그대로. */
+@media (max-width:1023px),(orientation:portrait){
+  .battle.four .arena{min-height:min(290px,40dvh)}
+  /* 8장: 기술이 둘뿐인 사람(오일러·뉴턴·리만) 차례에 괴물 칸이 남는 높이를 가져가 기술 목록이 한 줄 반으로 줄던 것 — 남는 높이는 기술 창이 갖는다 */
+  .battle.four .arena{flex:0 1 min(290px,40dvh)}
+  .battle.four .skills{flex-grow:1}
+  .party.four{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:2px 8px 8px}
+  .party.four .pm{padding:4px 4px 5px;gap:3px;border-radius:10px}
+  .party.four .pm-head{gap:3px}
+  .party.four .pm-head img,.party.four .pm-head .me{width:22px;height:22px;border-radius:6px}
+  .party.four .pm b{font-size:10.5px}
+  .party.four .pm .heart{font-size:7px;letter-spacing:0;line-height:1.2}
+  .party.four .pm .heart.lvl{font-size:8.5px}
+  .party.four .bar{height:4px}
+  .party.four .pm small{font-size:8.5px;gap:2px;letter-spacing:-.02em}
+  .party.four .pm-states{right:4px;font-size:8.5px;line-height:12px;bottom:-7px}
+  .party.four .pm-states .fstat{padding:0 4px}
+  .pm.long b{font-size:11px;line-height:1.05}
+  .party.four .pm.long b{font-size:9.5px;line-height:1.05}
+}
+/* 점검 F10: 폰에서 전투의 보이는 글은 모두 12px 이상(차례·동료 카드·합동 표·적 상태·짝 없는 까닭).
+   카드 높이는 그대로 두고(괴물 칸·기술 창 몫), 좁아지는 곳만 다듬는다: 셋이 싸울 땐 카드 안 여백·얼굴을 조금 줄여 하트 여섯이 이름 밑에 들어가고,
+   집중·영감은 모자라면 두 줄, 적 상태 표는 칸이 좁으면(여럿) 두 줄로. 넷이 싸울 땐 하트·레벨이 카드 폭 전체를 쓰는 아랫줄로 간다. */
+@media (max-width:1023px),(orientation:portrait){
+  .turns{font-size:12px}
+  .pm{padding:6px 6px 7px}
+  .pm-head img,.pm-head .me{width:26px;height:26px}
+  .pm-head{gap:5px}
+  .pm b,.pm.long b{font-size:12px}
+  .pm .heart,.pm .heart.lvl{font-size:12px;letter-spacing:-1.5px;line-height:1.2}
+  .pm .heart.lvl{letter-spacing:0}
+  .pm small{font-size:12px;flex-wrap:wrap;column-gap:4px;row-gap:0;line-height:1.3}
+  .pm.empty{font-size:12px}
+  .foe-states,.pm-states{font-size:12px}
+  .pm-states{line-height:15px;bottom:-9px}
+  .foes.many .fstat{white-space:normal;word-break:keep-all;text-align:center;border-radius:10px;line-height:1.3}
+  .sk .tag,.sk .tag.combo-tag{font-size:12px}
+  .sk .cost.why{font-size:12px;letter-spacing:-.05em}
+  .party.four .pm-head{flex-wrap:wrap;row-gap:2px}
+  .party.four .pm-id{display:contents}
+  .party.four .pm-id b{flex:1 1 0;min-width:0}
+  .party.four .pm-head img,.party.four .pm-head .me{width:20px;height:20px}
+  .party.four .pm b,.party.four .pm.long b{font-size:12px;line-height:1.1;letter-spacing:-.05em}
+  .party.four .pm .heart,.party.four .pm .heart.lvl{flex:1 0 100%;font-size:12px;letter-spacing:-1px;line-height:1.2}
+  .party.four .pm .heart.lvl{letter-spacing:0}
+  .party.four .pm small{font-size:12px;letter-spacing:-.02em;gap:0 3px}
+  .party.four .pm-states{font-size:12px;line-height:15px;bottom:-9px}
+}
+/* 점검 F11: 폰의 아래 명령 단추(물건·방어·교대·도망)는 누르기 쉬운 44px 높이 */
+@media (max-width:1023px),(orientation:portrait){.back button{min-height:44px}}
+/* 점검 F11: 폰은 기술 카드를 한 줄(이름 · 설명… · 영감, 44px)로 줄여 기술 셋과 명령 줄이 스크롤 없이 다 보이게 한다(360×640 포함).
+   기술 창은 줄지 않고(목록은 셋 높이까지), 남는 높이는 괴물 칸이 갖는다. 넷째부터(합동 기술)는 목록 안에서 스크롤한다.
+   (예전엔 괴물 칸이 높이 44%를 먼저 잡아 360×640은 기술 하나 반, 360×740도 하나 반만 보였다.) */
+@media (max-width:1023px),(orientation:portrait){
+  .arena,.battle.four .arena{min-height:150px}
+  .battle.four .arena{flex:1 1 auto}
+  .battle .skills,.battle.four .skills{flex:none}
+  /* 괴물 그림이 작아지지 않게(360×740에서 화면 폭의 절반 이상) 칸 사이 여백을 조금씩 덜어 낸다(합 27px) */
+  .party{padding-top:2px;padding-bottom:5px}
+  .foe-meta{margin-top:3px}
+  .hp{margin-top:6px}
+  .battle .skills{padding:6px 8px 8px;margin-bottom:max(8px,env(safe-area-inset-bottom))}
+  .battle .sk-head{margin-bottom:4px;min-height:20px}
+  .battle .sk-list{max-height:calc(3 * 44px + 2 * 2px + 4px);padding-bottom:4px}
+  .back{margin-top:6px}
+  .sk{flex-direction:row;align-items:center;gap:8px;min-height:44px;padding:4px 10px}
+  .sk .sk-top{display:contents}
+  .sk b{flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sk .note{order:1;flex:1 1 0;min-width:0;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;-webkit-line-clamp:none}
+  .sk .sk-right,.sk .cost.count{order:2;flex:none;margin-left:auto}
+}
+
+/* 결과 창 */
+.result-veil{position:absolute;inset:0;z-index:20;display:grid;place-items:center;padding:20px;background:var(--shade);animation:fade .25s ease-out}
+@keyframes fade{from{opacity:0}}
+.result{width:100%;max-width:340px;display:flex;flex-direction:column;gap:12px;padding:20px 18px 16px;border-radius:18px;background:var(--surface);
+  border:1px solid var(--gold-line);box-shadow:0 30px 60px -20px rgba(0,0,0,.8);animation:rise .3s ease-out both}
+.result h2{font-size:20px;color:var(--gold-2)}
+.result .lead{font-family:var(--serif);font-size:14px;color:var(--ink-2);text-align:center}
+.result p{font-size:13.5px;color:var(--ink-3);text-align:center;line-height:1.6;word-break:keep-all}
+.gains,.ups{list-style:none;padding:0;display:flex;flex-direction:column;gap:6px}
+.gains li,.ups li{display:flex;align-items:center;justify-content:center;gap:6px;padding:8px 12px;border-radius:10px;background:var(--raise);font-family:var(--display);font-size:16px;color:var(--gold-2)}
+.gains .money i{width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#f3dca0,#a9884a);display:inline-block}
+.gains small{font-family:var(--sans);font-size:12px;color:var(--ink-3)}
+.gains .drops{font-family:var(--serif);font-size:14px;color:var(--ink)}
+.ups li{font-family:var(--serif);font-size:15px;color:var(--ink)}
+.result.level h2{animation:glowtxt 1.6s ease-in-out infinite}
+@keyframes glowtxt{50%{text-shadow:0 0 18px rgba(214,179,106,.7)}}
+/* 점검 F7: 처음 포인트를 나눌 때만 나오는 한 줄 안내 */
+.result .points-hint{color:var(--gold-2);background:var(--gold-soft);border:1px solid var(--gold-line);border-radius:10px;padding:8px 12px}
+.stats{display:flex;flex-direction:column;gap:6px}
+.stat{display:flex;align-items:center;gap:10px;width:100%;padding:8px 12px;border-radius:12px;background:var(--raise);border:1px solid var(--line);color:var(--ink);font:inherit;text-align:left;cursor:pointer;min-height:48px}
+.stat:hover:not(:disabled),.stat:focus-visible{border-color:var(--gold);outline:none}
+.stat:disabled{cursor:default;opacity:.65}
+.st-name{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}
+.st-name b{font-family:var(--serif);font-size:15px}
+.st-name small{font-size:11px;color:var(--ink-3)}
+.st-val{font-family:var(--display);font-size:18px;color:var(--gold-2)}
+.st-plus{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--gold-line);background:var(--gold-soft);color:var(--gold-2);font-family:var(--display);font-size:16px}
+.result .actions{display:flex;flex-direction:column}
+.result .btn{min-height:46px;padding:10px 18px}
+
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* ── 메뉴 화면(가방·동료·도감·시장·여관): 도시·전투와 같은 카드 + 금색 테두리 */
+.menu{display:flex;flex-direction:column;background:var(--bg);
+  background-image:radial-gradient(ellipse at 50% -8%,var(--gold-soft),transparent 55%)}
+.menu .menu-head{position:relative;inset:auto;flex:none;padding:16px 14px 12px;gap:10px;background:none;border-bottom:1px solid var(--hair)}
+.menu-head h1{flex:1;min-width:0;font-size:21px;color:var(--gold-2);text-align:left;letter-spacing:.01em}
+.m-back{display:flex;align-items:center;gap:2px;flex:none;font:inherit;font-size:13px;color:var(--ink-2);background:var(--raise);border:1px solid var(--line);
+  border-radius:999px;padding:0 12px 0 6px;min-height:44px;cursor:pointer}
+.m-back svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.m-back:hover,.m-back:focus-visible{color:var(--gold-2);border-color:var(--gold-line);outline:none}
+.menu-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:14px 12px 92px;display:flex;flex-direction:column;gap:12px;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.menu.no-dock .menu-body{padding-bottom:max(84px,env(safe-area-inset-bottom))} /* 아래 알림(.toast)이 마지막 카드를 가리지 않게 */
+.m-card{position:relative;background:var(--surface);border:1px solid var(--gold-line);border-radius:18px;padding:14px;box-shadow:0 18px 40px -26px rgba(0,0,0,.9)}
+.m-sec{display:flex;align-items:center;gap:10px;font-family:var(--serif);font-size:13px;font-weight:600;color:var(--gold-2);text-align:left;margin:14px 0 8px}
+.m-sec::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--gold-line),transparent)}
+.menu-body>.m-sec{margin:4px 4px -2px}
+.m-empty{font-family:var(--serif);font-size:14px;color:var(--ink-3);text-align:center;padding:28px 12px;border:1px dashed var(--line);border-radius:16px;line-height:1.7;word-break:keep-all}
+.chip{display:inline-block;font-size:11px;color:var(--gold-2);border:1px solid var(--gold-line);background:var(--gold-soft);border-radius:999px;padding:1px 9px;white-space:nowrap}
+
+/* 동료 카드 */
+.m-note{font-family:var(--serif);font-size:14px;color:var(--ink-3);padding:6px 4px;line-height:1.6;word-break:keep-all}
+.pc-move{margin-top:8px}
+.pc-move:disabled{opacity:.45;cursor:not-allowed}
+.pc-full{font-size:12px;color:var(--ink-3);margin-top:4px;word-break:keep-all}
+.menu-body>.m-note{grid-column:1/-1}
+.pc-top{display:flex;gap:14px;align-items:flex-start}
+.pc-face{width:104px;aspect-ratio:3/4;height:auto;border-radius:14px;object-fit:cover;border:1px solid var(--gold-line);flex:none;background:var(--raise);
+  box-shadow:0 0 0 4px var(--gold-soft)}
+.pc-face.me{display:grid;place-items:center;background:var(--me-bg);border-color:var(--line)}
+.pc-face.me svg{fill:var(--me-fig)}
+.pc-id{flex:1;min-width:0}
+.pc-name{display:block;font-family:var(--serif);font-size:19px;font-weight:700;color:var(--gold-2);line-height:1.3;word-break:keep-all}
+.pc-life{display:block;font-style:normal;font-size:12px;color:var(--ink-3);margin-top:2px;font-family:var(--sans)}
+.pc-s{font-family:var(--serif);font-size:13.5px;color:var(--ink-2);line-height:1.6;margin-top:6px;word-break:keep-all}
+.pc-tags{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:8px}
+.pc-tags .lvl{font-family:var(--display);font-size:14px;color:var(--ink-2)}
+.hearts{display:inline-flex;gap:2px}
+.hearts svg{display:block;fill:none;stroke:var(--heart);stroke-width:1.6;opacity:.55}
+.hearts svg.on{fill:var(--heart);opacity:1;filter:drop-shadow(0 0 4px rgba(239,124,165,.35))}
+.pc-note{font-size:11px;color:var(--ink-3);margin-top:10px;letter-spacing:.01em}
+.pc-note.center{text-align:center;margin:2px 0 0}
+.pc-stats{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.pc-stat{display:flex;align-items:center;gap:6px;padding:6px 8px 6px 12px;border-radius:12px;background:var(--raise);border:1px solid var(--hair);min-height:46px}
+.pc-stat .k{flex:1;min-width:0;font-family:var(--serif);font-size:14px;color:var(--ink-2);font-weight:600}
+.pc-stat .v{font-family:var(--display);font-size:20px;color:var(--ink);min-width:1.2em;text-align:right}
+.pc-stat .bonus{font-family:var(--display);font-size:12px;color:var(--gold-2)}
+.pc-stat .plus{width:44px;height:44px;flex:none;border-radius:50%;display:grid;place-items:center;border:1px solid var(--gold);background:var(--gold-soft);color:var(--gold-2);
+  font:600 18px/1 var(--display);cursor:pointer;padding:0}
+.pc-stat .plus:hover,.pc-stat .plus:focus-visible{background:var(--gold);color:var(--bg);outline:none}
+.pc-points{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:-2px 0 8px;padding:8px 12px;border-radius:12px;background:var(--gold-soft);border:1px solid var(--gold-line)}
+.pc-points b{font-family:var(--serif);color:var(--gold-2);font-size:14px}
+.pc-points span{font-size:12px;color:var(--ink-3)}
+.pc-derived{display:flex;gap:16px;margin:8px 2px 0;font-size:12.5px;color:var(--ink-2)}
+.pc-derived span{display:flex;align-items:center;gap:6px}
+.pc-derived i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.pc-derived .focus i{background:var(--life)}
+.pc-derived .insp i{background:var(--insight)}
+.pc-equip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.slot{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:58px;padding:7px 10px;border-radius:12px;background:var(--raise);border:1px solid var(--gold-line);
+  color:var(--ink);font:inherit;text-align:left;cursor:pointer;min-width:0}
+.slot small{font-size:11px;color:var(--gold-2)}
+.slot span{font-family:var(--serif);font-size:12.5px;line-height:1.35;font-weight:600;word-break:keep-all;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.slot.empty{border-style:dashed;border-color:var(--line);background:transparent}
+.slot.empty span{color:var(--ink-3);font-weight:500}
+.slot:hover,.slot:focus-visible{border-color:var(--gold);background:var(--gold-soft);outline:none}
+.pc-skills{list-style:none;padding:0;display:flex;flex-direction:column}
+.pc-skills li{padding:9px 2px;border-top:1px solid var(--hair)}
+.pc-skills li:first-child{border-top:0;padding-top:2px}
+.pc-skills .sk-top b{font-family:var(--serif);font-size:15px;font-weight:600}
+.pc-skills .cost{font-size:12px;color:var(--insight);white-space:nowrap}
+.pc-skills .tag.combo-tag{font-size:10px;color:#15110a;background:var(--gold-2);padding:1px 7px;border-radius:999px;margin-left:8px;vertical-align:2px;font-family:var(--sans);font-weight:600}
+.pc-skills .desc{font-size:12.5px;color:var(--ink-2);margin-top:2px;line-height:1.5;word-break:keep-all}
+.pc-skills .note{font-family:var(--serif);font-size:12.5px;color:var(--ink-3);margin-top:3px;line-height:1.55;word-break:keep-all;padding-left:10px;border-left:2px solid var(--gold-line)}
+.pc-link{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:12px;min-height:46px;border-radius:12px;border:1px solid var(--gold-line);background:var(--gold-soft);
+  color:var(--gold-2);font-family:var(--serif);font-size:15px;font-weight:600;text-decoration:none}
+.pc-link svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.pc-link:hover,.pc-link:focus-visible{border-color:var(--gold);outline:none}
+
+/* 고르기 창(장비 칸) */
+.sheet .pick-list{display:flex;flex-direction:column;gap:6px}
+.sheet .st-val{font-size:15px}
+.sheet .st-val.remove{font-family:var(--sans);font-size:13px;color:var(--hurt)}
+.sheet .worn-now{border-color:var(--gold-line);background:var(--gold-soft)}
+
+/* 가방·시장 카드 */
+.bag-item,.shop-item{display:flex;flex-direction:column;gap:4px}
+.m-card .row{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.it-name{font-family:var(--serif);font-size:16px;font-weight:700;line-height:1.35;word-break:keep-all}
+.it-kind{font-size:12px;color:var(--gold-2)}
+.it-note{font-family:var(--serif);font-size:13px;color:var(--ink-3);line-height:1.6;word-break:keep-all}
+.count,.owned{font-family:var(--display);font-size:15px;color:var(--ink-2);white-space:nowrap;flex:none}
+.owned{font-family:var(--sans);font-size:12px;color:var(--gold-2)}
+.acts{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;margin-top:6px}
+.m-mini{font:inherit;font-size:13px;color:var(--gold-2);background:var(--gold-soft);border:1px solid var(--gold-line);border-radius:999px;padding:0 16px;min-height:44px;min-width:44px;cursor:pointer}
+.m-mini:hover,.m-mini:focus-visible{border-color:var(--gold);outline:none}
+.worn{list-style:none;display:flex;flex-direction:column;gap:2px;padding:8px 14px}
+.worn li{display:flex;align-items:baseline;gap:8px;padding:5px 0;border-top:1px solid var(--hair)}
+.worn li:first-child{border-top:0}
+.worn .who{font-family:var(--serif);font-size:13px;color:var(--ink-2);min-width:3.5em}
+.worn small{font-size:11px;color:var(--gold-2)}
+.worn b{font-family:var(--serif);font-size:13.5px;font-weight:600;flex:1;text-align:right;word-break:keep-all}
+.buy{display:flex;align-items:center;gap:6px;font-family:var(--display);font-size:17px;color:var(--gold-2);background:var(--gold-soft);border:1px solid var(--gold);
+  border-radius:999px;padding:0 16px 0 8px;min-height:44px;min-width:44px;cursor:pointer}
+.buy i{width:20px;height:20px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#f3dca0,#a9884a);display:inline-block;box-shadow:inset 0 0 0 2px rgba(0,0,0,.18)}
+.buy small{font-family:var(--sans);font-size:11px;color:var(--ink-3)}
+.buy:hover,.buy:focus-visible{background:color-mix(in srgb,var(--gold) 22%,var(--surface));outline:none}
+.buy.short{border-color:var(--line);background:transparent;color:var(--ink-3)}
+.buy.short i{filter:grayscale(1) brightness(.7)}
+
+/* 도감 */
+.tabs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;padding:4px;border-radius:14px;background:var(--sunk);border:1px solid var(--line);flex:none}
+.tab{display:flex;flex-direction:column;align-items:center;gap:0;font:inherit;font-family:var(--serif);font-size:14px;font-weight:600;color:var(--ink-2);
+  background:none;border:1px solid transparent;border-radius:10px;min-height:48px;cursor:pointer;line-height:1.25}
+.tab small{font-family:var(--display);font-size:11px;font-weight:400;color:var(--ink-3)}
+.tab[aria-selected="true"]{color:var(--gold-2);background:var(--gold-soft);border-color:var(--gold-line)}
+.tab:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+.tab-panel{display:flex;flex-direction:column;gap:10px}
+.codex-card{display:flex;gap:12px;align-items:flex-start}
+.c-thumb{flex:none;width:112px;aspect-ratio:2/1;height:auto;border-radius:12px;background-color:var(--b-bg);border:1px solid var(--line);display:grid;place-items:center;overflow:hidden;
+  background-image:linear-gradient(var(--grid-major) 1px,transparent 1px),linear-gradient(90deg,var(--grid-major) 1px,transparent 1px);background-size:12px 12px}
+.c-thumb svg{width:100%;height:100%;overflow:hidden}
+.c-thumb img.monster-art{width:100%;height:100%;object-fit:contain}
+.menu.no-dock .toast{bottom:max(20px,env(safe-area-inset-bottom))}
+.c-face{flex:none;width:60px;aspect-ratio:3/4;height:auto;border-radius:10px;object-fit:cover;border:1px solid var(--gold-line);background:var(--raise)}
+.c-body{flex:1;min-width:0}
+.c-name{display:block;font-family:var(--serif);font-size:16px;font-weight:700;color:var(--gold-2);line-height:1.35;word-break:keep-all}
+.c-meta{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;margin-top:3px;font-size:12px;color:var(--ink-3)}
+.c-meta .weak{font-size:11px}
+.c-note{font-family:var(--serif);font-size:13px;color:var(--ink-2);line-height:1.65;margin-top:6px;word-break:keep-all}
+.c-deeper{margin-top:4px}
+.c-deeper summary{display:list-item;padding:12px 0;line-height:20px;cursor:pointer;font-size:13px;color:var(--gold-2);list-style-position:inside}
+.c-deeper summary:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.c-deeper .c-note{margin-top:0}
+.c-link{display:inline-flex;align-items:center;min-height:44px;margin-top:2px;font-size:13px;color:var(--gold-2);text-decoration:none;border-bottom:1px solid var(--gold-line)}
+.c-link:hover,.c-link:focus-visible{border-bottom-color:var(--gold);outline:none}
+@media (max-width:380px){.c-thumb{width:96px}}
+
+/* 밀랍 서판(ui/art.js waxTablet): 유화풍 card-tablet 그림의 나무틀·새긴 홈을 border-image로 늘리고 안쪽 밀랍을 채운다.
+   자르는 선 22%는 그림의 새긴 홈(약 20%)까지 틀에 넣는 값 — 홈이 글자 둘레의 안쪽 테두리가 된다.
+   그림을 못 읽으면 같은 색의 단색 틀(border-color·background)로 보인다. 밀랍 위 글자는 테마와 상관없이 밝게. */
+.wax{--wax-ink:#eadbb8;--wax-dim:#bba98a;--wax-gold:#ecc77e;border:24px solid #6b4423;border-image-slice:22% fill;border-image-width:24px;border-image-repeat:stretch;
+  background:#2c211a;border-radius:6px;color:var(--wax-ink);box-shadow:0 14px 30px -18px rgba(0,0,0,.95)}
+
+/* 도감 '기록' 탭: 파르메니데스의 시 */
+.tab-panel.records{display:flex;flex-direction:column;gap:14px}
+.poem{display:flex;flex-direction:column;gap:10px}
+.poem-head{margin:2px 4px 0}
+.poem-head .poem-count{font-family:var(--display);font-weight:400;font-size:14px;color:var(--gold);letter-spacing:.04em;order:2}
+.poem-head::after{order:1}
+.poem-all{display:flex;align-items:center;justify-content:center;gap:8px;align-self:center;width:min(560px,100%);font-family:var(--serif);font-size:14px;font-weight:600;word-break:keep-all}
+.poem-all svg{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.frags{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:10px}
+.frag{position:relative;padding:8px 12px 10px;min-width:0}
+.frag-no{display:block;font-family:var(--display);font-size:11px;letter-spacing:.16em;color:var(--wax-dim)}
+.frag .c-name{color:var(--wax-gold);margin-top:1px;text-shadow:0 1px 0 rgba(0,0,0,.6)}
+.frag .c-name small{font-size:.78em;font-weight:600;color:var(--wax-dim)}
+.frag .c-note{color:var(--wax-ink);text-shadow:0 1px 0 rgba(0,0,0,.45)}
+.frag .c-deeper summary{color:var(--wax-gold)}
+.frag.missing{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:14px;align-items:center;filter:saturate(.55) brightness(.78)}
+.frag.missing .frag-no{grid-column:2;align-self:end}
+.frag-q{grid-row:1/3;font-family:var(--display);font-size:34px;line-height:1;color:var(--wax-dim);min-width:.8em;text-align:center}
+.frag-miss{grid-column:2;font-family:var(--serif);font-size:13px;color:var(--wax-dim);align-self:start}
+
+/* 전투 결과의 선물(다섯째 성문 만남의 시 조각) */
+.result .bond-up{margin:6px 0 0;text-align:center;font-family:var(--serif);font-size:15px;color:var(--heart)}
+.result .gift{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 10px;text-align:center}
+.result .gift .gift-line{font-family:var(--serif);font-size:13.5px;color:var(--wax-ink);margin:0}
+.result .gift .gift-name{font-family:var(--serif);font-size:17px;font-weight:700;color:var(--wax-gold);line-height:1.35;word-break:keep-all;text-shadow:0 1px 0 rgba(0,0,0,.6)}
+@media (prefers-reduced-motion:no-preference){.result .gift{animation:giftin .7s cubic-bezier(.2,.8,.2,1) both .15s}}
+@keyframes giftin{from{opacity:0;transform:translateY(8px) scale(.96)}to{opacity:1;transform:none}}
+
+/* 여관 */
+.menu-inn .menu-body{justify-content:center}
+.inn-card{display:flex;flex-direction:column;align-items:center;gap:12px;padding:22px 16px 16px;text-align:center}
+.inn-card .seal{width:56px;height:56px;margin-bottom:2px}
+.inn-card .seal svg{width:28px;height:28px}
+.inn-card .lead{font-family:var(--serif);font-size:15px;color:var(--ink);line-height:1.6;word-break:keep-all}
+.inn-card .lead.woke{color:var(--gold-2)}
+.inn-party{list-style:none;padding:0;width:100%;display:flex;flex-direction:column;gap:6px}
+.inn-party li{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:var(--raise);border:1px solid var(--hair);text-align:left}
+.inn-party img,.inn-party .i-face{width:40px;height:40px;border-radius:10px;object-fit:cover;object-position:50% 20%;border:1px solid var(--gold-line);flex:none}
+.inn-party .i-face{display:grid;place-items:center;background:var(--me-bg);border-color:var(--line)}
+.inn-party .i-face svg{fill:var(--me-fig)}
+.i-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.i-body b{font-family:var(--serif);font-size:13.5px;font-weight:600}
+.i-body small{display:flex;justify-content:space-between;font-size:11px;color:var(--ink-3)}
+.inn-card .saved{font-size:13px;color:var(--life)}
+.inn-card .saved.warn{color:var(--hurt)}
+.inn-card .btn{width:100%;min-height:48px}
+
+/* 곁가지 임무 완료 창 */
+.result.quest .kicker{font-size:12px;letter-spacing:.08em;color:var(--sea);text-align:center;margin-bottom:-6px}
+.inn-card:focus,.result:focus{outline:none}
+
+/* ── 접근성 마무리 */
+/* 키보드로 움직일 때 어디 있는지 보이게: 금색 테두리(초점을 코드로 옮긴 칸 tabindex=-1 은 제외) */
+:focus-visible:not([tabindex="-1"]):not(.place):not(.node){outline:2px solid var(--gold-2)!important;outline-offset:2px}
+/* 눈에 작은 단추도 누르는 자리는 44px 이상으로 넓힌다(화면 배치는 그대로) */
+.back button,.cancel{position:relative}
+.back button::after{content:"";position:absolute;inset:-4px 0}
+.cancel::after{content:"";position:absolute;inset:-9px -6px}
+.pc-stat{padding-right:4px}
+
+/* 소리 켬/끔 단추: 화면 오른쪽 위(무대 안쪽) */
+.snd{position:fixed;z-index:30;top:max(8px,env(safe-area-inset-top));right:max(8px,calc(50vw - 240px + 8px));width:44px;height:44px;border-radius:50%;display:grid;place-items:center;padding:0;
+  color:var(--gold-2);background:var(--gold-soft);border:1px solid var(--gold-line);cursor:pointer;backdrop-filter:blur(4px)}
+.snd svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.snd[aria-pressed="false"]{color:var(--ink-3);background:var(--raise);border-color:var(--line)}
+.snd:hover{border-color:var(--gold)}
+/* 그림 화면(도시·대화·그림 전투)에선 소리·톱니 단추도 어두운 그늘 위에 있으므로 어두운 테마 색을 쓴다 */
+body:has(.stage .backdrop) .snd,body:has(.intro) .snd{--ink-3:#b3b9c3;--raise:rgba(25,31,41,.72);--line:#2a3240;--gold:#d6b36a;--gold-2:#e9cd92;
+  --gold-soft:rgba(25,31,41,.55);--gold-line:rgba(214,179,106,.45)}
+.b-left,.b-right{display:contents} /* 휴대폰: 배치 그대로. PC 가로에서만 좌·우 열 */
+.hud{padding-right:60px}
+.menu .menu-head{padding-right:60px}
+@media (min-width:700px){.snd{top:28px}}
+.menu-body:focus{outline:none}
+
+/* 설정 창 + 톱니 단추(소리 단추 바로 아래) */
+.snd.gear{top:calc(max(8px,env(safe-area-inset-top)) + 50px)}
+.snd[hidden]{display:none}
+@media (min-width:700px){.snd.gear{top:78px}}
+.set-veil{position:fixed;z-index:40}
+.set-row[aria-checked="true"] .st-val{color:var(--life)}
+.set-row[aria-checked="false"] .st-val{color:var(--ink-3)}
+.set-credit{margin:10px 2px 0;font-size:12px;line-height:1.5;color:var(--ink-3)}
+
+/* ═══ PC 가로 배치 ═══ 폭 1024px 이상 + 가로가 더 긴 화면에서만. 휴대폰 틀을 벗고 화면 전체를 쓴다.
+   색·글꼴은 tokens.css 그대로, 글자는 한 단계(약 +3~5px) 키운다. */
+@media (min-width:1024px) and (orientation:landscape){
+  body{background-image:radial-gradient(ellipse at 50% -10%,var(--gold-soft),transparent 60%),
+    linear-gradient(var(--grid-major) 1px,transparent 1px),linear-gradient(90deg,var(--grid-major) 1px,transparent 1px);
+    background-size:auto,78px 78px,78px 78px;background-attachment:fixed}
+  #app{justify-content:flex-start}
+  .stage{max-width:none;width:100%;height:100vh;height:100dvh;min-height:560px;margin:0;border-radius:0;border:0;box-shadow:none}
+
+  /* 입구 */
+  .screen{max-width:760px;min-height:100vh;justify-content:center;gap:24px;padding:32px 24px 48px}
+  h1{font-size:44px} h2{font-size:30px}
+  .gate{width:min(300px,34vh)}
+  .motto{font-size:24px}
+  .banner{font-size:16px;max-width:560px}
+  .stack{max-width:460px;align-self:center}
+  .btn{font-size:20px;min-height:56px;padding:16px 22px}
+  .btn small{font-size:15px}
+  .field{font-size:21px;max-width:460px;min-height:56px}
+  .hint{font-size:16px}
+
+  /* 소리·톱니 단추: 화면 오른쪽 위 모서리에 나란히 */
+  .snd{right:16px;top:14px;width:48px;height:48px}
+  .snd.gear{top:14px;right:72px}
+  .snd svg{width:24px;height:24px}
+
+  /* 머리줄 */
+  .hud{padding:18px 32px 14px;padding-right:150px;gap:16px}
+  .menu .menu-head{padding-right:150px}
+  .lv{width:52px;height:52px;font-size:21px}
+  .who b{font-size:19px} .who em{font-size:14px}
+  .coin{font-size:20px;padding:6px 14px 6px 8px}
+  .coin i{width:22px;height:22px} .coin small{font-size:13px}
+
+  /* 도시: 그림이 화면 전체를 덮고(art-stage cover), 인장은 그림 속 건물 자리에 */
+  .place{--s:60px}
+  .place.main{--s:72px}
+  .seal svg{width:30px;height:30px}
+  .place.main .seal svg{width:36px;height:36px}
+  .seal .mark{width:22px;height:22px;font-size:14px;line-height:22px}
+  .place .label{font-size:17px;padding:3px 12px}
+  .dock{height:80px;grid-template-columns:repeat(4,168px);justify-content:center;gap:8px}
+  .dock button{font-size:15px;gap:5px}
+  .dock svg{width:26px;height:26px}
+  .toast{bottom:104px;font-size:16px;padding:10px 20px}
+
+  /* 대사 상자: 아래쪽 넓게, 글줄은 70자 안쪽 */
+  .talk-wrap{left:0;right:0;margin:0 auto;width:min(1280px,86vw);bottom:36px;gap:12px}
+  .talk-box{gap:22px;padding:22px 32px 26px 22px;border-radius:20px;min-height:136px}
+  .talk-box.narration{padding-left:32px}
+  .talk-face{width:96px;height:96px;border-radius:16px}
+  .talk-name{font-size:19px}
+  .talk-text{font-size:22px;line-height:1.7;max-width:70ch;min-height:3.4em;margin-top:4px}
+  .talk-box .next{font-size:14px;right:20px;bottom:10px}
+  .talk-box.idle{left:0;right:0;margin:0 auto;width:min(1100px,86vw);bottom:104px;min-height:0}
+  .choices{flex-direction:row;gap:12px}
+  .choice{flex:1 1 0;min-width:0;font-size:19px;padding:14px 18px 14px 14px;min-height:60px;border-radius:14px}
+  .choice .key{width:30px;height:30px;font-size:15px}
+  .heart-pop{left:60px}
+
+  /* 시간 지도: 나선이 왼쪽에 크게, 정보 카드는 오른쪽 */
+  .stage.map{display:grid;grid-template-columns:minmax(0,1fr) clamp(400px,28vw,520px);grid-template-rows:auto minmax(0,1fr)}
+  .map-head{grid-column:1;grid-row:1;padding:26px 24px 4px}
+  .map-head h1{font-size:34px}
+  .map-head p{font-size:15px}
+  .map-area{grid-column:1;grid-row:2;padding:0 0 16px}
+  .map-card{grid-column:2;grid-row:1/3;align-self:center;margin:0 48px 0 0;padding:28px;gap:16px;border-radius:24px;box-shadow:0 30px 60px -34px rgba(0,0,0,.9)}
+  .card-top{gap:18px}
+  .card-face{width:96px;height:96px;border-radius:16px}
+  .card-title b{font-size:26px}
+  .card-title em{font-size:15px;margin-top:4px}
+  .card-line{font-size:18px;line-height:1.7}
+  .map-card .lock{font-size:16px}
+  .map-card .btn{min-height:58px;font-size:20px}
+  .node{width:48px;height:48px}
+  .node.stone{width:38px;height:38px}
+  .node .dot{width:20px;height:20px}
+  .node.stone .dot{width:12px;height:12px}
+  .node:is(.open,.glow) .dot{width:32px;height:32px}
+  .node .nlabel{font-size:14px;top:calc(50% + 18px)}
+  .node:is(.open,.glow) .nlabel{font-size:17px;top:calc(50% + 24px)}
+
+  /* 전투: 왼쪽 = 차례 줄 · 괴물 · 기록 / 오른쪽 = 동료 칸 · 기술 창 */
+  .stage.battle{display:grid;grid-template-columns:minmax(0,1fr) clamp(480px,35vw,660px);grid-template-rows:auto minmax(0,1fr)}
+  .battle .hud{grid-column:1/-1}
+  .b-left,.b-right{display:flex;flex-direction:column;min-height:0;min-width:0}
+  .b-right{justify-content:center;padding:0 40px 28px 8px;gap:16px}
+  .turns{padding:4px 40px 6px;min-height:52px;font-size:14px;gap:8px}
+  .turns .t{width:36px;height:36px} .turns .t.now{width:44px;height:44px}
+  .arena{padding:0 40px 24px;min-height:0}
+  .foes{gap:20px}
+  .foe{max-width:620px}
+  .foes.many .foe{max-width:420px}
+  .foe .art{flex:1 1 300px;min-height:180px}
+  .foe-name{font-size:28px;margin-top:10px}
+  .foes.many .foe-name{font-size:21px}
+  .foe-meta{font-size:16px;gap:6px 12px;margin-top:8px}
+  .weak{padding:2px 12px}
+  .foe-states{font-size:14px;gap:6px;margin-top:6px}
+  .fstat{padding:1px 10px}
+  .hp{width:min(340px,80%);height:10px;border-radius:5px;margin-top:12px}
+  .nb-count{font-size:16px} .nb-word{font-size:15px} .nb-words{gap:2px 12px;max-width:min(560px,100%)}
+  .name-say{font-size:15px;max-width:min(560px,100%)}
+  .log{font-size:17px;min-height:3.3em;margin:6px 0 0}
+  .dmg{font-size:56px;right:12%}
+  .dmg small{font-size:17px}
+  .dmg.crit{font-size:62px}
+  .dmg.combo.c1{font-size:68px}
+  .dmg.combo.c2{font-size:48px}
+  .dmg.combo.c3{font-size:34px}
+  .foes.many .dmg{font-size:42px}
+  .party{padding:0;gap:12px}
+  .pm{padding:10px 12px 11px;gap:6px;border-radius:14px}
+  .pm-head{gap:8px}
+  .pm-head img,.pm-head .me{width:44px;height:44px;border-radius:10px}
+  .pm b{font-size:15px}
+  .pm .heart{font-size:11px;letter-spacing:0}
+  .bar{height:7px;border-radius:4px}
+  .pm small{font-size:12px}
+  .pm.empty{min-height:96px;font-size:14px}
+  .pop{font-size:26px}
+  .skills{margin:0;padding:16px;border-radius:20px}
+  .sk-head{margin:0 4px 10px 6px;min-height:28px}
+  .skills h3{font-size:17px}
+  .cancel{font-size:14px;min-height:32px;padding:3px 16px}
+  .sk{padding:11px 14px;gap:3px;border-radius:12px}
+  .sk b{font-size:19px}
+  .sk .cost{font-size:15px}
+  .sk .note{font-size:15px;-webkit-line-clamp:2}
+  .sk .tag{font-size:12px;padding:1px 8px}
+  .back{gap:8px;margin-top:12px}
+  .back button{font-size:16px;min-height:48px;border-radius:10px}
+  .result{max-width:500px;padding:30px 30px 24px;gap:16px;border-radius:22px}
+  .result h2{font-size:28px}
+  .result .lead{font-size:18px} .result p{font-size:16px}
+  .gains li,.ups li{font-size:20px;padding:10px 14px}
+  .ups li{font-size:18px}
+  .gains small{font-size:14px} .gains .drops{font-size:17px}
+  .st-name b{font-size:18px} .st-name small{font-size:13px} .st-val{font-size:21px}
+  .stat{min-height:56px}
+  .result .btn{min-height:54px}
+
+  /* 메뉴(가방·동료·도감·시장·여관): 카드를 가로로 나란히 */
+  .menu .menu-head{padding-top:18px;padding-bottom:14px;padding-left:32px}
+  .menu-head h1{font-size:30px}
+  .m-back{font-size:16px;min-height:50px;padding:0 18px 0 10px}
+  .m-back svg{width:22px;height:22px}
+  .menu-body{display:grid;grid-template-columns:repeat(auto-fit,minmax(480px,580px));justify-content:center;align-content:start;gap:20px;padding:28px 40px 112px}
+  .menu.no-dock .menu-body{padding-bottom:40px}
+  .menu-body>.m-sec,.menu-body>.tabs,.menu-body>.tab-panel,.menu-body>.m-empty,.menu-body>.worn{grid-column:1/-1}
+  .menu-body>.tabs{width:min(720px,100%);justify-self:center}
+  .tab-panel{display:grid;grid-template-columns:repeat(auto-fit,minmax(480px,580px));justify-content:center;align-content:start;gap:20px}
+  .menu-body>.worn{width:min(580px,100%);justify-self:center}
+  .menu-inn .menu-body{align-content:center}
+  .menu-body>.inn-card{grid-column:1/-1;width:min(560px,100%);justify-self:center}
+  .m-card{padding:20px;border-radius:20px}
+  .m-sec{font-size:17px;margin:6px 0 10px}
+  .m-empty{font-size:17px}
+  .chip{font-size:13px}
+  .pc-top{gap:18px}
+  .pc-face{width:132px}
+  .pc-name{font-size:24px} .pc-life{font-size:14px}
+  .pc-s{font-size:16px}
+  .pc-tags .lvl{font-size:17px}
+  .pc-note{font-size:13px}
+  .pc-stat .k{font-size:16px} .pc-stat .v{font-size:23px}
+  .pc-points b{font-size:16px} .pc-points span{font-size:14px}
+  .pc-derived{font-size:14.5px}
+  .slot small{font-size:13px} .slot span{font-size:15px}
+  .pc-skills .sk-top b{font-size:17px} .pc-skills .cost{font-size:14px}
+  .pc-skills .desc,.pc-skills .note{font-size:15px}
+  .pc-link{font-size:17px}
+  .it-name{font-size:19px} .it-kind{font-size:14px} .it-note{font-size:15px}
+  .count,.owned{font-size:17px}
+  .m-mini{font-size:15px} .buy{font-size:20px} .buy small{font-size:13px}
+  .worn .who{font-size:15px} .worn b{font-size:16px} .worn small{font-size:13px}
+  .tab{font-size:17px;min-height:56px} .tab small{font-size:13px}
+  .c-thumb{width:150px} .c-face{width:76px}
+  .frags{gap:16px} .frag-no{font-size:13px} .frag-q{font-size:44px} .frag-miss{font-size:15.5px} .poem-head .poem-count{font-size:17px} .poem-all{font-size:17px}
+  .result .gift .gift-line{font-size:16px} .result .gift .gift-name{font-size:21px}
+  .c-name{font-size:19px} .c-meta{font-size:14px} .c-note{font-size:15.5px} .c-link{font-size:15px}
+  .inn-card .lead{font-size:19px}
+  .inn-card .saved{font-size:15px}
+  .i-body b{font-size:16px} .i-body small{font-size:13px}
+  .inn-party img,.inn-party .i-face{width:48px;height:48px}
+}
+
+/* ═══ PC 가로 배치 · 보강 1 (전투 덩어리·오른쪽 열 채우기·큰 화면 글자) ═══ */
+@media (min-width:1024px) and (orientation:landscape){
+  /* 전투 왼쪽: 차례 줄 + 괴물 + 이름·약점·체력 + 기록을 한 덩어리로 세로 가운데에 */
+  .stage.battle{grid-template-columns:minmax(0,1fr) clamp(560px,40vw,780px)}
+  .b-left{justify-content:center;padding-bottom:24px}
+  .turns{flex:none;justify-content:center;padding:0 40px 14px}
+  .arena{flex:0 0 auto;padding:0 40px}
+  .foes{flex:0 0 auto;align-items:flex-start}
+  .foe{justify-content:flex-start}
+  .foe .art{flex:0 0 auto;height:clamp(240px,40vh,440px);min-height:0}
+  .log{margin:18px 0 0;font-size:19px}
+  /* 오른쪽: 위에서부터 채우고 기술 창이 남는 높이를 쓴다 */
+  .b-right{justify-content:flex-start;padding:8px 40px 28px 8px}
+  .skills{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;padding:20px}
+  .sk-list{flex:1 1 auto;justify-content:space-evenly;gap:4px}
+  .pm{padding:12px 14px 13px;gap:8px}
+  .pm-head img,.pm-head .me{width:52px;height:52px}
+  .pm b{font-size:18px}
+  .pm .heart{font-size:13px}
+  .pm small{font-size:14px}
+  .pm.empty{font-size:16px}
+  .bar{height:8px}
+  .skills h3{font-size:20px}
+  .sk{padding:14px 18px;flex:0 1 auto}
+  .sk b{font-size:22px}
+  .sk .cost{font-size:17px}
+  .sk .note{font-size:17px;line-height:1.55}
+  .back button{font-size:18px;min-height:56px}
+  .cancel{font-size:16px}
+  .pop{font-size:30px}
+
+  /* 시간 지도: 제목은 왼쪽 위에 겹쳐 두고 나선이 높이를 다 쓴다 */
+  .map-head{position:absolute;left:0;top:0;width:calc(100% - clamp(400px,28vw,520px));z-index:2}
+  .map-area{grid-row:1/3;padding:8px 0}
+  .map-head h1{font-size:40px}
+  .map-head p{font-size:17px}
+  .node .nlabel{font-size:16px}
+  .node:is(.open,.glow) .nlabel{font-size:20px}
+  .node:is(.open,.glow) .dot{width:38px;height:38px}
+  .node .dot{width:24px;height:24px}
+  .card-title b{font-size:30px}
+  .card-line{font-size:20px}
+  .card-title em{font-size:17px}
+
+  /* 메뉴 카드: 한 단계 더 크게, 열도 넓게 */
+  .menu-body,.tab-panel{grid-template-columns:repeat(auto-fit,minmax(520px,720px))}
+  .m-card{padding:24px}
+  .pc-face{width:152px}
+  .pc-name{font-size:28px} .pc-life{font-size:16px}
+  .pc-s{font-size:18px}
+  .pc-tags .lvl{font-size:19px}
+  .pc-note{font-size:14px}
+  .pc-stat{min-height:54px}
+  .pc-stat .k{font-size:18px} .pc-stat .v{font-size:26px}
+  .pc-points b{font-size:18px} .pc-points span{font-size:16px}
+  .pc-derived{font-size:16px}
+  .m-sec{font-size:19px}
+  .slot{min-height:68px} .slot small{font-size:14px} .slot span{font-size:17px}
+  .pc-skills .sk-top b{font-size:19px} .pc-skills .cost{font-size:16px}
+  .pc-skills .desc,.pc-skills .note{font-size:17px}
+  .pc-link{font-size:19px}
+  .it-name{font-size:22px} .it-kind{font-size:16px} .it-note{font-size:17px}
+  .count,.owned{font-size:19px}
+  .m-mini{font-size:17px} .buy{font-size:22px}
+  .c-name{font-size:22px} .c-meta{font-size:16px} .c-note{font-size:17px}
+  .c-thumb{width:180px} .c-face{width:88px}
+  .inn-card .lead{font-size:22px}
+  .menu-body>.inn-card{width:min(640px,100%)}
+  .menu-body>.worn{width:min(720px,100%)}
+  .worn .who{font-size:17px} .worn b{font-size:18px}
+  .tab{font-size:19px}
+  .menu-body>.tabs{width:min(840px,100%)}
+  .frags{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .tab-panel.records{width:min(1240px,100%);justify-self:center}
+}
+
+/* 보강 1-b: 격자 열 수는 1fr 로 세고, 카드는 가운데에서 너무 퍼지지 않게. 기술 칸은 카드처럼 높이를 나눠 쓴다. */
+@media (min-width:1024px) and (orientation:landscape){
+  .menu-body,.tab-panel{grid-template-columns:repeat(auto-fit,minmax(520px,1fr))}
+  .menu-body>.m-card,.tab-panel>.m-card{width:100%;max-width:760px;justify-self:center}
+  .sk-list{justify-content:center;gap:10px}
+  .sk{flex:1 1 0;max-height:190px;justify-content:center;background:var(--raise);outline:1px solid var(--hair);border-radius:14px}
+  .sk:hover:not(:disabled),.sk.pick{background:var(--gold-soft);outline-color:var(--gold-line)}
+  .back{margin-top:16px}
+}
+
+/* 보강 1-c: 지도 제목은 다시 위 줄(나선과 겹침 방지) */
+@media (min-width:1024px) and (orientation:landscape){
+  .map-head{position:static;width:auto;padding:22px 24px 2px}
+  .map-area{grid-row:2;padding:0 0 12px}
+}
+
+/* 보강 1-d: 낮은 화면(768~850px 높이)에서 기술 창이 넘치지 않게 조금 촘촘히 */
+@media (min-width:1024px) and (orientation:landscape) and (max-height:850px){
+  .b-right{gap:12px;padding-bottom:20px}
+  .skills{padding:14px}
+  .sk-list{gap:6px}
+  .sk{padding:8px 16px;max-height:none}
+  .sk .note{-webkit-line-clamp:2}
+  .back{margin-top:10px}
+  .back button{min-height:48px}
+  .pm{padding:9px 12px 10px;gap:6px}
+}
+
+/* 보강 1-e: 기술이 많아도(합동 기술) 명령 단추·적·동료 칸·3줄 기록은 늘 화면 안 — 기술 목록만 스크롤하고, 낮은 화면에서는 괴물 그림이 먼저 줄어든다.
+   더 있음은 폰과 같이 목록 아래쪽을 흐려 알리고(맨 아래까지 굴리면 마지막 기술은 흐려지지 않는다), 스크롤 막대를 늘 보인다(맥처럼 막대를 숨기는 곳에서도). */
+@media (min-width:1024px) and (orientation:landscape){
+  .sk-head,.back{flex:none}
+  .sk-list{min-height:0;overflow-y:auto;overscroll-behavior:contain;justify-content:flex-start;margin:0 -4px;padding:3px 4px 18px;scroll-padding:3px 0 22px;
+    -webkit-mask-image:linear-gradient(#000 calc(100% - 18px),transparent);mask-image:linear-gradient(#000 calc(100% - 18px),transparent)}
+  .sk-list::-webkit-scrollbar{width:10px}
+  .sk-list::-webkit-scrollbar-thumb{background:var(--gold-3);border-radius:5px;border:2px solid transparent;background-clip:padding-box}
+  /* 남는 높이의 가운데(justify-content:center는 넘칠 때 첫 기술이 위로 잘려 못 닿는다) */
+  .sk-list>:first-child{margin-top:auto}
+  .sk-list>:last-child{margin-bottom:auto}
+  .sk{flex-shrink:0}
+  .back{margin-top:6px}
+  .b-left,.arena,.foes,.foe{min-height:0}
+  .arena{flex:0 1 auto}
+  .foes{flex:0 1 auto;align-items:stretch}
+  .foe>*{flex:none}
+  .foe .art{flex:0 1 clamp(240px,40vh,440px);height:auto;min-height:120px}
+}
+/* 넷이 싸우는 낮은 화면(720px 높이): 설명을 한 줄로 줄여 기술 둘이 온전히, 셋째가 잘려 보이게(더 있음이 드러난다) */
+@media (min-width:1024px) and (orientation:landscape) and (max-height:760px){.battle.four .sk .note{-webkit-line-clamp:1}}
+@supports not selector(::-webkit-scrollbar){.sk-list{scrollbar-width:thin}}
+
+.sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
+
+/* ── 인트로(그림 8컷 영상): 테마와 상관없이 어두운 극장 화면. 그림은 천천히 확대·옆 흐름, 자막은 아래 가운데 */
+.intro{position:fixed;inset:0;z-index:20;overflow:hidden;background:#050403;color:#f3ead8;--gold-i:#e9cd92;--line-i:rgba(214,179,106,.4);
+  --ih:min(100vh,66.667vw);--ih:min(100dvh,66.667vw)} /* --ih = 화면에 그려진 그림의 높이(3:2) */
+.intro:focus{outline:none}
+.intro-cuts{position:absolute;inset:0}
+.intro-cut{position:absolute;inset:0;overflow:hidden;opacity:0;transition:opacity var(--fade,.8s) ease-in-out}
+.intro-cut.on{opacity:1}
+.intro-fill{position:absolute;inset:-6%;background-size:cover;background-position:center;filter:blur(28px) brightness(.4) saturate(1.1)}
+.intro-cut img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transform-origin:50% 50%;
+  animation:var(--move,intro-in) var(--dur,12s) linear both}
+.intro-cut img.missing{visibility:hidden}
+.intro-cut.move-in{--move:intro-in}.intro-cut.move-out{--move:intro-out}
+.intro-cut.move-right{--move:intro-right}.intro-cut.move-left{--move:intro-left}
+.intro.paused .intro-cut img{animation-play-state:paused}
+@keyframes intro-in{from{transform:scale(1.02)}to{transform:scale(1.12)}}
+@keyframes intro-out{from{transform:scale(1.14)}to{transform:scale(1.03)}}
+@keyframes intro-right{from{transform:scale(1.1) translateX(-2.5%)}to{transform:scale(1.1) translateX(2.5%)}}
+@keyframes intro-left{from{transform:scale(1.1) translateX(2.5%)}to{transform:scale(1.1) translateX(-2.5%)}}
+/* 가로로 넉넉한 화면(4:3보다 넓음)은 그림을 꽉 채운다(위아래가 조금 잘림). 세로 화면은 그림 전체 + 흐린 그림으로 빈 곳 채움 */
+@media (min-aspect-ratio:4/3){.intro{--ih:max(100vh,66.667vw);--ih:max(100dvh,66.667vw)}.intro-cut img{object-fit:cover}.intro-fill{display:none}}
+/* 자막이 그림 위에서도 읽히게 아래쪽을 어둡게 */
+.intro::after{content:'';position:absolute;left:0;right:0;bottom:0;height:38%;pointer-events:none;z-index:1;
+  background:linear-gradient(to top,rgba(5,4,3,.82),rgba(5,4,3,.4) 55%,transparent)}
+.intro-sub{position:absolute;z-index:2;left:50%;bottom:max(28px,calc(env(safe-area-inset-bottom) + 20px));transform:translateX(-50%);
+  width:min(820px,calc(100% - 32px));padding:14px 22px;border-radius:16px;background:rgba(12,10,8,.66);border:1px solid var(--line-i);
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);text-align:center}
+.intro-sub[hidden]{display:none}
+.intro-line{font-family:var(--serif);font-size:clamp(17px,2.1vw,25px);line-height:1.6;font-weight:500;word-break:keep-all;overflow-wrap:anywhere;
+  text-shadow:0 1px 3px rgba(0,0,0,.7);min-height:1.6em}
+.intro-line.voice{color:var(--gold-i);letter-spacing:.02em}
+.intro-line.in{animation:intro-line .5s ease-out both}
+@keyframes intro-line{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+/* 제목: 마지막 그림(intro-8)의 나선 한가운데 빈 곳 = 그림 높이의 약 37% 자리(아래의 빛나는 반쪽 네모는 61% 자리라 피한다) */
+.intro-title{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--ih) * .018);
+  padding:0 16px;opacity:0;transition:opacity 1.6s ease-out;pointer-events:none;transform:translateY(calc(var(--ih) * -.13))}
+.intro-title.on{opacity:1}
+.intro-title[hidden]{display:none}
+.intro-title h1{font-family:var(--serif);font-weight:700;font-size:clamp(24px,calc(var(--ih) * .075),88px);line-height:1.2;letter-spacing:.06em;color:#f6e3b0;
+  text-shadow:0 0 24px rgba(233,205,146,.55),0 2px 8px rgba(0,0,0,.8)}
+.intro-title p{font-family:var(--serif);font-size:clamp(13px,calc(var(--ih) * .024),28px);letter-spacing:.4em;padding-left:.4em;color:var(--gold-i);
+  text-shadow:0 2px 6px rgba(0,0,0,.85)}
+.intro-skip{position:absolute;z-index:3;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));
+  display:flex;align-items:center;gap:6px;min-height:44px;padding:0 14px 0 16px;border-radius:999px;cursor:pointer;
+  font:inherit;font-family:var(--serif);font-size:15px;font-weight:600;color:#f3ead8;background:rgba(12,10,8,.6);border:1px solid var(--line-i)}
+.intro-skip svg{width:18px;height:18px;stroke:var(--gold-i);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.intro-skip:hover{border-color:var(--gold-i)}
+.intro-skip:focus-visible{outline:2px solid var(--gold-i);outline-offset:2px}
+@media (min-width:1024px){.intro-skip{top:16px;left:20px}}
+/* 세로 화면(4:3보다 좁음 — 위 cover 규칙과 겹치지 않게 1333/1000): 자막을 그림 바로 아래에 둔다(화면 맨 아래는 그림에서 너무 멀다). 1.12배 확대까지 감안 */
+@media (max-aspect-ratio:1333/1000){.intro-sub{bottom:auto;top:min(calc(50% + var(--ih) * .56 + 14px),calc(100% - 128px))}}
+/* 점검 F6: 세로 화면(폭 ≤ 높이 — 폰)은 가로 그림이 가운데 1/3만 차지해 위아래가 비었다 → 그림이 화면 높이를 꽉 채우고(cover),
+   컷마다 천천히 옆으로 훑는다(object-position 25% → 75%, 컷마다 방향을 바꿈). 제목 컷은 가운데 고정·확대만.
+   움직임 줄이기(prefers-reduced-motion)면 전역 규칙이 움직임을 끄고 그림은 가운데에 꽉 찬다. 자막은 화면 아래 어두운 띠 위. */
+@media (max-aspect-ratio:1/1){
+  .intro{--ih:100vh;--ih:100dvh}
+  .intro-fill{display:none}
+  .intro-cut img{object-fit:cover;object-position:50% 50%;transform:none}
+  .intro-cut.move-in,.intro-cut.move-right{--move:intro-pan-r}
+  .intro-cut.move-out,.intro-cut.move-left{--move:intro-pan-l}
+  .intro-cut.titled{--move:intro-in}
+  .intro-sub{top:auto;bottom:max(28px,calc(env(safe-area-inset-bottom) + 20px))}
+  .intro-title{gap:1.2vw}
+  .intro-title h1{font-size:clamp(24px,5vw,88px)}
+  .intro-title p{font-size:clamp(13px,1.6vw,28px)}
+}
+@keyframes intro-pan-r{from{object-position:25% 50%}to{object-position:75% 50%}}
+@keyframes intro-pan-l{from{object-position:75% 50%}to{object-position:25% 50%}}
+
+/* ═══ 연출(설계서 10.12): 큰 인물 대화 · 사건 그림 · 경주 ═══
+   층: 장소 그림(.pano-box) → 사건 그림·경주(.stage-events) → 아래 그늘(.veil) → 큰 인물(.stage-chars) → 대화 상자(.talk-wrap).
+   --wrap-space: 대화 상자 묶음 윗변에서 화면 아래까지(stage.js가 잰다). 좁은 화면에서 인물·그림이 상자 위에 놓이게 한다. */
+.talk-screen{--wrap-space:150px}
+.talk-screen.paused *,.talk-screen.paused *::before,.talk-screen.paused *::after{animation-play-state:paused!important}
+/* 탭이 가려진 동안(main.js) 모든 화면의 CSS 움직임 — 무한 반복 장식 포함 — 을 멈춘다 */
+.tab-hidden *,.tab-hidden *::before,.tab-hidden *::after{animation-play-state:paused!important}
+.stage-events{position:absolute;inset:0;z-index:1;pointer-events:none}
+.talk-screen>.veil{z-index:1}
+.talk-screen.big-speaking .talk-box .talk-face{display:none}
+
+/* 큰 인물 — 기본(폰·좁은 화면): 가장 최근 화자 한 명만, 대화 상자 위 가운데 */
+.stage-chars{position:absolute;inset:0;z-index:2;pointer-events:none;container-type:size;transition:opacity .45s ease,visibility .45s}
+.ev-on .stage-chars{opacity:0;visibility:hidden}
+.stage-char{position:absolute;left:50%;bottom:calc(var(--wrap-space) + 2px);height:min(56cqh,calc(100cqh - var(--wrap-space) - 64px));
+  transform:translateX(-50%);transform-origin:50% 100%;transition:opacity .35s ease,filter .35s ease,transform .35s ease,visibility .35s}
+.stage-char img{display:block;height:100%;width:auto;max-width:96cqw;object-fit:contain;object-position:50% 100%;user-select:none;-webkit-user-select:none}
+/* 오려 낸 그림(수학자 초상 -cut, 주민 반신): 아래 끝만 대화 상자 쪽으로 부드럽게 녹인다 */
+.stage-char img{-webkit-mask-image:linear-gradient(#000 76%,transparent 99%);mask-image:linear-gradient(#000 76%,transparent 99%)}
+.stage-char.speaking{filter:drop-shadow(0 12px 22px rgba(0,0,0,.55))}
+/* 초상 -cut은 어깨가 그림 양옆에서 잘려 있어 옆 끝도 녹인다 */
+.stage-char.kind-portrait img{-webkit-mask-image:linear-gradient(#000 76%,transparent 99%),linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent);
+  -webkit-mask-composite:source-in;mask-image:linear-gradient(#000 76%,transparent 99%),linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent);mask-composite:intersect}
+.stage-char.dim{filter:brightness(.42) saturate(.55)}
+.stage-char:not(.current){opacity:0;visibility:hidden}
+.stage-char.enter{opacity:0;transform:translateX(-50%) translateY(16px)}
+.stage-char.leave{opacity:0;visibility:hidden}
+
+/* 사건 그림: 인트로처럼 천천히 확대·흐름. 좁은 화면에서는 그림 대부분이 대화 상자 위에 보이게 */
+.stage-event{position:absolute;inset:0;opacity:0;transition:opacity .7s ease}
+.stage-event.on{opacity:1}
+.stage-event.off{opacity:0}
+/* 좁은 화면(폰·세로): 사건 그림·경주 그림은 대화 상자 위 빈 곳을 모두 채운다(위에 붙임, 흐린 띠 없음).
+   --box-space = 대화 상자 윗변에서 화면 아래까지(stage.js가 잰다). 그림 아래 끝은 상자 밑으로 살짝 들어가 녹는다.
+   사건·경주 단추 묶음(.ev-bar·.race-run)은 그림 위에 뜬다. 가로로 넘치는 부분은 '카메라'(--cx)가 맡는다. */
+.stage-event .art-stage,.stage-race .art-stage{--h:max(100cqw * 2 / 3,calc(100cqh - var(--box-space,150px) + 18px));--w:calc(var(--h) * 1.5);top:0}
+/* 경주(폰): 경주 길 그림 아래 어두운 돌길(아래 약 15%)은 대화 상자 밑으로 들어가게 — 길과 주자가 상자 바로 위에 선다 */
+.stage-race .art-stage{--h:max(100cqw * 2 / 3,calc((100cqh - var(--box-space,150px)) / .85))}
+@container (max-aspect-ratio:25/32){
+  .stage-event .pano .art-stage>.art,.stage-race .pano .art-stage>.art{-webkit-mask-image:linear-gradient(#000 94%,transparent);mask-image:linear-gradient(#000 94%,transparent)}
+}
+/* 폰: 아래가 어두운 사건 그림(책상·바닥, 아래 약 15%)은 그 부분을 대화 상자 밑으로 보낸다(경주와 같은 틀) */
+@media (max-width:1023px),(orientation:portrait){
+  .stage-event:is([data-art="ev-shadow-atlas"],[data-art="ev-shadow-rise"],[data-art="ev-thread-mend"],[data-art="ev-road"],[data-art="ev-market-millet"],[data-art="ev-boat-close"],[data-art="ev-crown-water"],[data-art="ev-shadow-area"],[data-art="ev-black-thread"],[data-art="ev-thread-syracuse"],[data-art="ev-thread-kerala"],[data-art="ev-road-kerala"],[data-art="ev-speed-board"],[data-art="ev-bridge-map"]) .art-stage{--h:max(100cqw * 2 / 3,calc((100cqh - var(--box-space,150px)) / .85))}
+}
+/* 사건 그림 위의 그늘은 얕게 — 그림이 대화 상자 바로 위까지 살아 있게(글은 상자 안이라 그늘이 필요 없다) */
+.talk-screen.ev-on>.veil{opacity:.45;pointer-events:none} /* 그늘은 사건 겹(문지르기·끌기)을 가리지 않는다 */
+.stage-event .backdrop::after,.stage-race .backdrop::after{background:linear-gradient(var(--scrim) 0,transparent 14%,transparent 82%,var(--scrim) 100%)}
+.stage-event .art-stage{transform-origin:50% 55%;animation:ev-drift 30s ease-in-out infinite alternate}
+@keyframes ev-drift{from{transform:scale(1.02)}to{transform:scale(1.12) translateX(-1.6%)}}
+/* 사건이 떠 있는 동안 그림의 흐름은 멈춘다(사건 겹은 그림판 안이라 함께 움직이므로 자리는 어긋나지 않는다) */
+.stage-event.ev-live .art-stage{animation-play-state:paused}
+
+/* ═══ 사건(설계서 10.13, ui/events): 그림판(.art-stage) 안의 겹 — 움직이는 것은 모두 그려 둔 2D 그림 ═══ */
+@property --f{syntax:'<number>';inherits:true;initial-value:0}
+@property --ap{syntax:'<number>';inherits:true;initial-value:.5}
+.ev-layer{position:absolute;inset:0;z-index:2;pointer-events:none}
+.ev-layer img{user-select:none;-webkit-user-select:none;pointer-events:none}
+/* 「반, 또 반」: 지나온 길만 빛난다(왼쪽부터 --f). --x0·--xs = 홈 그림의 가로 시작·길이(판 폭 비).
+   겹은 쌓임 맥락을 만들지 않아(z-index:auto) 빛이 아래 모래 그림과 섞인다(screen). 짧은 축은 mask로 녹이고, 먼 끝 35%는 옅어진다(원근). */
+.ev-halving{z-index:auto}
+.hv-groove{position:absolute;width:100%;height:100%;display:block;mix-blend-mode:screen;
+  --edge:calc((var(--x0) + var(--f) * var(--xs)) * 100%);
+  -webkit-mask-image:linear-gradient(90deg,#000 calc(var(--edge) - 2.5%),transparent calc(var(--edge) + .5%)),var(--ax),linear-gradient(90deg,#000 62%,rgba(0,0,0,.35) 88%,transparent 96%);
+  mask-image:linear-gradient(90deg,#000 calc(var(--edge) - 2.5%),transparent calc(var(--edge) + .5%)),var(--ax),linear-gradient(90deg,#000 62%,rgba(0,0,0,.35) 88%,transparent 96%);
+  -webkit-mask-composite:source-in,source-in;mask-composite:intersect,intersect}
+/* 짧은 축 녹임(--ax): 홈 그림의 가운데 선 48.4% */
+.hv-groove.passed{opacity:.92;filter:saturate(1.15);--ax:linear-gradient(transparent 42%,#000 46.5%,#000 50.5%,transparent 55.5%)}
+.hv-groove.halo{opacity:.55;filter:blur(5px) saturate(1.2);--ax:linear-gradient(transparent 40%,#000 47%,#000 50%,transparent 57%)}
+.hv-tag{position:absolute;left:63%;top:45%;margin:0;transform:translateX(-50%);white-space:nowrap;opacity:0;
+  font:700 clamp(15px,1.9cqw,26px)/1.2 var(--serif);letter-spacing:.04em;color:#ffe6a6;padding:5px 14px;border-radius:999px;
+  background:rgba(22,14,6,.62);border:1px solid rgba(255,214,140,.45);text-shadow:0 1px 3px #000}
+.hv-tag.on{opacity:1}
+/* 「멈춘 화살」: 화살 판(3:2) 왼쪽 = (--x0 + --xs·--ap)·판 폭, 가운데에서 가장 높이(포물선), 머리가 오르다 내려간다 */
+.as-fly{position:absolute;left:0;aspect-ratio:3/2;
+  translate:calc((var(--x0,0) + var(--xs,1) * var(--ap)) * 100%) calc((var(--ap) - .5) * (var(--ap) - .5) * 90%);
+  rotate:calc((var(--ap) - .5) * 12deg)}
+.as-fly img{display:block;width:100%;height:100%;filter:drop-shadow(0 6px 6px rgba(40,20,0,.35))}
+.as-fly.frozen img{filter:brightness(1.2) drop-shadow(0 0 10px rgba(255,226,150,.75))}
+.as-fly.gone{visibility:hidden}
+
+/* 손대는 사건(문지르기·긋기)은 사건 겹이 포인터를 받는다 — 화면 넘김(스크롤·확대)은 이 겹 위에서만 막는다 */
+.ev-layer.ev-touch{pointer-events:auto;touch-action:none;cursor:grab}
+/* 섞기(곱하기·screen)가 아래 그림과 섞이도록 겹은 쌓임 맥락을 만들지 않는다(「반, 또 반」과 같음) */
+.ev-shadow-rub,.ev-shadow-rise,.ev-thread,.ev-road,.ev-thread-snap{z-index:auto}
+.ev-layer.ev-touch:active{cursor:grabbing}
+.ev-layer.ev-over,.ev-layer.ev-over *{pointer-events:none!important;cursor:auto}
+/* 사건 이름표·안내(그림 위 글): 「반, 또 반」 이름표와 같은 모양 */
+.ev-hint{position:absolute;margin:0;transform:translate(-50%,-50%);white-space:nowrap;pointer-events:none;
+  font:700 clamp(14px,1.7cqw,24px)/1.2 var(--serif);letter-spacing:.04em;color:#ffe6a6;padding:5px 14px;border-radius:999px;
+  background:rgba(22,14,6,.62);border:1px solid rgba(255,214,140,.45);text-shadow:0 1px 3px #000;transition:opacity .5s ease}
+.ev-hint.gone{opacity:0}
+/* 2장 모래판 사건(「원 조이기」·「삼각형 채우기」, ui/events/sand-board.js): 모양 상자(.sb-fit)는 JS가 '보이는 모래' 위에 맞춘다.
+   보이는 모양은 모두 금박 그림(fx-gold-leaf)을 정확한 꼭짓점의 clip-path로 자른 것 — 선·테두리·상자 그림자를 쓰지 않는다.
+   모래 위에 뜨는 그늘과 원의 빛은 모양을 그대로 따르는 filter drop-shadow(감싼 겹에 단다: clip-path가 자기 filter를 잘라 내므로). */
+.sb-fit{position:absolute}
+.sb-leaf{position:absolute;inset:0;background-size:150%;background-repeat:no-repeat;filter:brightness(var(--light,1)) saturate(1.08)}
+.sq-polys,.tf-shapes{position:absolute;inset:0;filter:drop-shadow(0 2px 2px rgba(70,40,5,.5)) drop-shadow(0 0 1px rgba(60,35,5,.45))}
+.sq-glow,.tf-glow{position:absolute;inset:0;filter:drop-shadow(0 0 2.5px rgba(255,244,214,.7)) drop-shadow(0 1px 1px rgba(60,35,5,.55))}
+.tf-tris,.tf-cell{position:absolute;inset:0}
+.tf-cell{filter:drop-shadow(0 0 1.2px rgba(70,38,0,.8)) drop-shadow(0 0 4px rgba(255,214,130,.35));transition:filter .6s ease}
+/* 새로 넣은 단계: 더 밝고 빛이 번진다 — 1.2초 뒤(또는 다음 누름에) .new가 빠지며 가라앉는다 */
+.tf-cell.new{filter:brightness(1.22) drop-shadow(0 0 1.2px rgba(70,38,0,.7)) drop-shadow(0 0 7px rgba(255,236,170,.9))}
+.ev-circle{filter:brightness(var(--light,1)) saturate(.72)}
+.ev-tag{position:absolute;left:50%;margin:0;transform:translate(-50%,-50%);white-space:nowrap;opacity:0;pointer-events:none;
+  font:700 clamp(14px,1.7cqw,22px)/1.2 var(--serif);letter-spacing:.04em;color:#ffe6a6;padding:5px 14px;border-radius:999px;
+  background:rgba(22,14,6,.66);text-shadow:0 1px 3px #000}
+.ev-tag.on{opacity:1}
+.sq-tag{left:0;top:0;transform:none} /* 상자 왼쪽 위 = 모래 구석: 원(위 끝 11%)·바깥 육각형(위 꼭짓점 5%, 가운데)과 떨어져 있다 */
+.tf-tag{top:calc(100% + 28px)}
+/* 「그림자 걷기」: 그림자는 책장 위에 납작하게 눕고(--squash) 곱하기로 스민다. 걷힘·번짐은 img의 scale·opacity(Web Animations) */
+.sr-spot{position:absolute;aspect-ratio:1;translate:-50% -50%;scale:1 var(--squash,.5);mix-blend-mode:multiply}
+.sr-shadow{display:block;width:100%;height:100%;opacity:.9;scale:1.04;filter:saturate(.8) contrast(1.15)}
+.sr-hint{left:49.5%;top:47%}
+@media (prefers-reduced-motion:no-preference){
+  .sr-spot{animation:sr-breathe 3.6s ease-in-out infinite alternate}
+}
+@keyframes sr-breathe{from{rotate:0deg}to{rotate:4deg}}
+/* 3장 놋쇠 눈금판(alt-scale.js): 추는 그린 gold-bob 한 장 — left(그린 잔눈금과 맞춘 %)·rotate만 움직인다. 끝(판의 50% 88.9%)이 눈금 줄에 닿는다 */
+.ev-alt-scale{z-index:auto}
+.at-bob{position:absolute;aspect-ratio:1;translate:-50% -88.9%;transform-origin:50% 88.9%}
+.at-bob-img{display:block;width:100%;height:100%;filter:drop-shadow(0 3px 3px rgba(0,0,0,.55))}
+.at-tag{top:25%}
+@media (max-width:1023px),(orientation:portrait){.at-tag{left:calc(var(--cx) * 100%)}} /* 좁은 화면: 카메라(--cx) 가운데에 이름표 */
+.at-mark{top:58%}
+/* 「그림자가 일어선다」: 발치(아래 가운데)를 축으로 커지며 화면을 덮는다 */
+.rs-shadow{position:absolute;aspect-ratio:1;display:block;transform-origin:50% 92%;mix-blend-mode:multiply;filter:saturate(.75) blur(1.5px)}
+/* 「금실 잇기」: 금실 마디(.tj-seg)들이 그림 속 실의 굽이를 따라 놓이고, 두 반쪽(.tj-half)의 끊긴 끝이 실을 따라 줄었다(--j = 0) 자라 매듭에서 만난다(--j = 1) */
+@property --j{syntax:'<number>';inherits:true;initial-value:0}
+.tj-strand{position:absolute;inset:0;mix-blend-mode:screen}
+.tj-half{position:absolute;inset:0}
+.tj-seg{position:absolute;inset:0;width:100%;height:100%;display:block;transform-origin:0 0;filter:sepia(.25) saturate(.8) drop-shadow(0 0 2px rgba(240,190,110,.45))} /* 따뜻하고 덜 짙은 금빛 — screen으로 밧줄 결이 비친다 */
+@media (prefers-reduced-motion:no-preference){
+  .ev-thread:not(.joined) .tj-half.l{animation:tj-shiver .52s ease-in-out infinite alternate}
+  .ev-thread:not(.joined) .tj-half.r{animation:tj-shiver .47s ease-in-out infinite alternate-reverse}
+}
+@keyframes tj-shiver{from{translate:-1px -2px}to{translate:1px 2px}}
+.tj-glow{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;filter:var(--tint,) brightness(1.35)}
+.ev-thread.glowing .tj-glow{opacity:.85}
+/* 메달 안에 떠오르는 초상(2장: 아르키메데스) — 그린 초상화를 동그랗게 잘라 금빛으로 데운다 */
+.tj-face{position:absolute;display:block;object-fit:cover;object-position:50% 30%;opacity:0;filter:sepia(.35) saturate(1.1) brightness(1.08);
+  -webkit-mask-image:radial-gradient(closest-side,#000 68%,transparent 100%);mask-image:radial-gradient(closest-side,#000 68%,transparent 100%)}
+.ev-thread.glowing .tj-face{opacity:.9}
+@media (prefers-reduced-motion:no-preference){
+  .ev-thread.glowing .tj-glow{animation:tj-breathe 2.4s 1.2s ease-in-out infinite alternate}
+}
+@keyframes tj-breathe{from{filter:var(--tint,) brightness(1.35)}to{filter:var(--tint,) brightness(1.6)}}
+.ev-handle{position:absolute;width:56px;height:56px;margin:-28px 0 0 -28px;padding:0;border-radius:50%;pointer-events:auto;touch-action:none;cursor:grab;
+  background:transparent;border:2px solid rgba(255,228,160,.85);box-shadow:0 0 14px rgba(255,210,120,.75),inset 0 0 10px rgba(255,210,120,.45)}
+.ev-handle.held{cursor:grabbing;border-color:#fff}
+.ev-handle[hidden]{display:none}
+@media (prefers-reduced-motion:no-preference){
+  .ev-handle:not(.held){animation:run-pulse 1.6s ease-out infinite}
+}
+/* 「시라쿠사로 가는 길」: 밝은 그림 사본 + 붓질 두 조각을 왼쪽부터 --r만큼 드러낸다(앞 끝은 부드럽게) */
+@property --r{syntax:'<number>';inherits:true;initial-value:0}
+.rt-lit{position:absolute;inset:0;--edge:calc(var(--r) * 104% - 2%);
+  -webkit-mask-image:linear-gradient(90deg,#000 calc(var(--edge) - 2.5%),transparent calc(var(--edge) + 1.5%));
+  mask-image:linear-gradient(90deg,#000 calc(var(--edge) - 2.5%),transparent calc(var(--edge) + 1.5%))}
+.rt-copy{position:absolute;inset:0;width:100%;height:100%;display:block;filter:brightness(1.06) saturate(1.08)}
+.rt-brush{position:absolute;inset:0;width:100%;height:100%;display:block;transform-origin:0 0;mix-blend-mode:screen;opacity:.85;
+  -webkit-mask-image:linear-gradient(90deg,transparent var(--k0),#000 calc(var(--k0) + 4%),#000 calc(var(--k1) - 4%),transparent var(--k1));
+  mask-image:linear-gradient(90deg,transparent var(--k0),#000 calc(var(--k0) + 4%),#000 calc(var(--k1) - 4%),transparent var(--k1))}
+.rt-tag{left:30%;top:21%}
+/* 「좁쌀 자루」: 자루·알·덩이·더미는 모두 millet-sack 그림의 사본(같은 크기 판)을 잘라 보인 것 — 해 질 녘 빛에 맞게 조금 데우고 낮춘다.
+   소리 물결(fx-sound-ripple)은 계산대에 눕혀 screen으로 섞는다(겹은 쌓임 맥락을 만들지 않음). */
+.ev-millet{z-index:auto}
+.mp-cut{position:absolute;aspect-ratio:1;height:auto;display:block;filter:sepia(.18) saturate(.92) brightness(.9)}
+.mp-sack{filter:sepia(.18) saturate(.92) brightness(.88) drop-shadow(-10px 6px 8px rgba(28,14,4,.6))}
+.mp-grain{opacity:0;filter:sepia(.1) saturate(1.05) brightness(1.08) drop-shadow(0 0 1.5px rgba(255,220,140,.9))}
+.mp-grain.rest{filter:sepia(.12) brightness(1) drop-shadow(-1px 1px 1px rgba(28,14,4,.7))}
+.mp-clump,.mp-heap{-webkit-mask-image:var(--m);mask-image:var(--m)}
+.mp-heap{--m:radial-gradient(ellipse 25% 10.5% at 49% 19%,#000 52%,transparent 100%);scale:0;filter:sepia(.16) saturate(.95) brightness(.92) drop-shadow(-3px 3px 3px rgba(28,14,4,.55))}
+.mp-ripple{position:absolute;aspect-ratio:1;height:auto;display:block;mix-blend-mode:screen;opacity:0;filter:brightness(.55) saturate(1.15) blur(.6px)}
+.mp-ripple.echo{filter:brightness(.5) saturate(1.1) blur(2px)}
+.mp-tick{position:absolute;margin:0;translate:-50% 0;opacity:0;white-space:nowrap;pointer-events:none;
+  font:700 clamp(15px,1.8cqw,24px)/1 var(--serif);color:#fff0c4;text-shadow:0 1px 3px #000,0 0 10px rgba(0,0,0,.6)}
+.mp-tick.on{opacity:1}
+.mp-meter{left:64%;top:37%;opacity:0}
+.mp-meter.on{opacity:1}
+.mp-loud{position:absolute;left:50%;top:41%;margin:0;transform:translate(-50%,-50%);opacity:0;white-space:nowrap;pointer-events:none;
+  font:800 clamp(30px,5.2cqw,72px)/1 var(--serif);letter-spacing:.04em;color:#ffe08a;
+  text-shadow:0 2px 0 #6a3d0c,0 3px 12px rgba(0,0,0,.75),0 0 30px rgba(255,190,80,.65)}
+.mp-loud.on{opacity:1}
+/* 「더 넓은 자리로」: 그림판을 다 덮는 그림 겹 넷. 보이는 겹(.on)만 불투명, 물러나는 겹(.out)은 위에서 가장자리를 녹이며 작아진다 */
+.ev-zoom{overflow:hidden}
+.zo-pic{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0}
+.zo-pic.on{opacity:1;z-index:1}
+.zo-pic.out{z-index:2;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent),linear-gradient(transparent,#000 7%,#000 93%,transparent);
+  -webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent),linear-gradient(transparent,#000 7%,#000 93%,transparent);mask-composite:intersect}
+.zo-tag{left:calc(var(--cx) * 100%);top:9%;z-index:3}
+@container (max-aspect-ratio:25/32){
+  .stage-event .pano .zo-pic:not(.out){-webkit-mask-image:linear-gradient(#000 94%,transparent);mask-image:linear-gradient(#000 94%,transparent)}
+}
+
+/* 2장 「금관 물에 넣기」(crown-dip.js): 물은 그리지 않는다 — 물낯 반짝임·넘친 물은 사건 그림의 사본(--m mask로 물낯·쟁반만 남김)에 밝기,
+   물결은 그린 물결 그림(fx-sound-ripple)을 물낯 타원 안에서 screen으로 섞는다. 금덩이·금관은 물 위(.cd-air, 물 높이 아래를 잘라 냄)와
+   물속(.cd-under, 같은 크기 판을 물빛으로 — 어둡게·옅은 청록, 흐림 없음) 두 판. 겹은 쌓임 맥락을 만들지 않는다(섞기가 아래 그림과 섞이도록). */
+.ev-crown{z-index:auto}
+.cd-copy{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;-webkit-mask-image:var(--m);mask-image:var(--m)}
+.cd-glint{filter:brightness(1.55) saturate(1.15)}
+.cd-tray{filter:brightness(1.6) saturate(1.2) contrast(1.05);-webkit-mask-composite:source-out;mask-composite:subtract}
+.cd-ripples{position:absolute;inset:0;mix-blend-mode:screen;-webkit-mask-image:var(--m);mask-image:var(--m)}
+.cd-ripples.tray{-webkit-mask-composite:source-out;mask-composite:subtract}
+.cd-ripple{position:absolute;display:block;object-fit:fill;opacity:0;filter:brightness(1.15) saturate(.8) contrast(1.2) blur(.3px)}
+.cd-ripple.spill{filter:brightness(1.1) saturate(.6) contrast(1.15) blur(.8px)}
+.cd-air,.cd-under{position:absolute;inset:0}
+.cd-under{-webkit-mask-image:var(--m);mask-image:var(--m)}
+.cd-obj{position:absolute;aspect-ratio:1;height:auto;display:block}
+.cd-obj.air{filter:sepia(.08) brightness(.97) drop-shadow(0 8px 9px rgba(30,14,2,.5))}
+.cd-obj.under{filter:brightness(.66) saturate(.62) hue-rotate(14deg)}
+/* 2장 「넓이를 쪼개는 그림자」(area-split.js): 그림자(곱하기)가 활꼴로 흘러내리고, 조각(fx-shadow 결을 삼각형으로 자른 것)이 쪼개지며 퍼진다.
+   금빛 줄 깜박임은 사건 그림 사본(--m: 모래판 둘레)을 밝혀 screen으로 얹은 것. 조각 둘레는 선 없이 넓게 번지는 보랏빛 어둠(drop-shadow 흐림)뿐. */
+.ev-area-split{z-index:auto}
+.as-gold{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;mix-blend-mode:screen;filter:brightness(1.5) saturate(1.3);-webkit-mask-image:var(--m);mask-image:var(--m)}
+.as-shadow{position:absolute;aspect-ratio:1;height:auto;display:block;mix-blend-mode:multiply;filter:saturate(.75) blur(1.5px)}
+.as-piece{position:absolute;aspect-ratio:1;filter:drop-shadow(0 3px 6px rgba(0,0,0,.55)) drop-shadow(0 0 12px rgba(80,50,140,.28))}
+.as-cut{position:absolute;inset:0;overflow:hidden}
+.as-shard{position:absolute;width:260%;height:260%;max-width:none;display:block;filter:brightness(.85)}
+/* 2장 「검은 실」(thread-escape.js): 오려 낸 실 띠(3:2 판)가 활꼴에서 뽑혀 수평선으로 날아간다. 밤바다 위에서 보이게 옅은 보랏빛 빛무리 */
+.ev-thread-escape{z-index:auto}
+.te-thread{position:absolute;aspect-ratio:3/2;height:auto;display:block;filter:drop-shadow(0 0 3px rgba(170,150,255,.45)) drop-shadow(0 0 1px rgba(255,255,255,.3))}
+.te-dome{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;filter:brightness(2.1) saturate(1.25);-webkit-mask-image:var(--m);mask-image:var(--m)}
+
+/* 사건 단추 묶음: 대화 상자 바로 위(경주 '달려!' 자리). '하기'는 금빛, '건너뛰기'는 옅게 */
+.ev-bar{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
+.ev-act,.ev-skip{display:inline-flex;align-items:center;justify-content:center;min-height:48px;border-radius:999px;cursor:pointer;font-family:var(--serif);
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.ev-act{min-width:150px;padding:10px 30px;font-weight:700;font-size:19px;letter-spacing:.06em;color:#2a1d08;
+  background:linear-gradient(#f6da92,#d9a848);border:1px solid #ffe8ad;box-shadow:0 6px 18px rgba(0,0,0,.45);animation:run-pulse 1.6s ease-out infinite}
+.ev-act:active{filter:brightness(.92)}
+.ev-act[hidden]{display:none}
+.ev-skip{min-width:44px;padding:8px 18px;font-size:15px;font-weight:600;color:#e9e1cf;background:rgba(17,21,29,.78);border:1px solid var(--gold-line)}
+.ev-act:focus-visible,.ev-skip:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.ev-act.nudge{animation:ev-nudge .6s ease-in-out,run-pulse 1.6s ease-out infinite}
+/* 점검 F5: 대사 상자를 눌러도 넘어가지 않을 때 단추가 크게 흔들리며 한 번 밝게 번쩍인다(예전 ±6px 흔들기는 눈에 잘 안 띄었다) */
+@keyframes ev-nudge{0%{transform:none}15%{transform:translateX(-10px) scale(1.08);filter:brightness(1.25);box-shadow:0 0 0 6px rgba(255,214,119,.55),0 6px 18px rgba(0,0,0,.45)}
+  35%{transform:translateX(10px) scale(1.08)}55%{transform:translateX(-7px) scale(1.05)}75%{transform:translateX(5px) scale(1.03)}100%{transform:none;filter:none}}
+/* 점검 F5: '하기' 단추를 기다리는 동안은 대사 상자의 ▼(눌러 넘기기)를 감춘다 — 눌러도 넘어가지 않는다(stage.js syncWait) */
+.ev-wait .talk-box .next,.ev-wait .talk-box.ready .next{opacity:0;animation:none}
+
+/* 경주: 좁은 화면은 '카메라'(--cx, 숫자로 등록해 Web Animations로 움직이고 탭이 가려지면 함께 멈춤)가 두 주자를 따라간다 */
+@property --cx{syntax:'<number>';inherits:true;initial-value:.54}
+.stage-race{position:absolute;inset:0;animation:fade .5s ease-out;container-type:size}
+/* 좁은 화면: 그림을 1.5배로 키우고 '카메라'(--cx)가 두 주자를 따라간다(PC는 그림 폭 전체가 보여 움직이지 않음) */
+
+.race-on>.veil{opacity:.55}
+.stage-race .backdrop::before{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;opacity:0;transition:opacity 1.2s ease;
+  background:radial-gradient(ellipse 75% 70% at 50% 45%,transparent 35%,rgba(22,8,44,.8))}
+.stage-race[data-w="1"] .backdrop::before{opacity:.35}
+.stage-race[data-w="2"] .backdrop::before{opacity:.6}
+.stage-race[data-w="3"] .backdrop::before{opacity:.85}
+/* 구경꾼 줄(설계서 10.13 ④): 경주 길 뒤에 고정(흐르지 않음). 달리는 동안만 2px 안쪽으로 들썩이며 응원한다. */
+/* 사람들 허리 아래(그림의 잘린 아랫변)는 길가 덤불 속으로 녹이고, 길 뒤라 주자보다 살짝 작고 흐릿하게(먼 공기) */
+.race-crowd{position:absolute;left:0;top:19%;width:100%;height:46%;object-fit:contain;pointer-events:none;user-select:none;-webkit-user-select:none;
+  -webkit-mask-image:linear-gradient(#000 58%,transparent 69%);mask-image:linear-gradient(#000 58%,transparent 69%);
+  filter:brightness(.9) saturate(.88) sepia(.08) drop-shadow(0 4px 5px rgba(30,14,0,.35))}
+.stage-race.running .race-crowd{animation:crowd-cheer .46s ease-in-out infinite alternate}
+@keyframes crowd-cheer{to{transform:translateY(-2px)}}
+/* 주자: 같은 칸 그림을 겹쳐 두고 .on 한 장만 보인다(race.js가 번갈기) */
+.runner{position:absolute;z-index:2}
+.runner img{display:block;width:100%;height:auto;opacity:0;filter:drop-shadow(0 6px 5px rgba(0,0,0,.45));user-select:none;-webkit-user-select:none}
+.runner img+img{position:absolute;left:0;top:0}
+.runner img.on{opacity:1}
+.runner::after{content:"";position:absolute;z-index:-1;height:7%;border-radius:50%;background:radial-gradient(closest-side,rgba(20,10,0,.5),transparent)}
+/* 두 줄: 느림보는 앞 줄(아래), 레온은 뒤 줄(위, 조금 작게) — 결승선에서도 겹치지 않는다 */
+.runner.leon{bottom:41.5%;z-index:1}
+.runner.leon::after{left:12%;right:18%;bottom:1%}
+.runner.tortoise{bottom:27%;z-index:2}
+.runner.tortoise::after{left:8%;right:10%;bottom:18%}
+.runner.leon.set:not(.moving) img{transform:translateY(-1.5%) rotate(-2deg)}
+/* 결승 직전 느린 화면: 화면 가장자리가 어두워지고(속삭임 그늘 자리를 빌림, 가운데 = 두 주자) 결승선 쪽으로 살짝(1.04) 다가간다.
+   움직임 줄임이면 확대 없이 어둡게만 */
+.stage-race.race-slowmo .backdrop::before{opacity:1;transition-duration:.7s;
+  background:radial-gradient(ellipse 100% 80% at 50% 45%,transparent 58%,rgba(10,6,2,.28) 82%,rgba(6,3,0,.5))} /* 폰: 화면 가장자리만 얕게 */
+@media (prefers-reduced-motion:no-preference){
+  .stage-race .art-stage{transform-origin:86% 64%;transition:transform 1.1s cubic-bezier(.2,.7,.3,1)}
+  .stage-race.race-slowmo .art-stage{transform:scale(1.04)}
+}
+/* 폰: '달려!' 단추가 사라진 뒤에는 카메라가 다가가(2D 확대, 위 끝·카메라 가운데 고정) 남은 어두운 돌길도 대화 상자 밑으로 보낸다 */
+@media (max-width:1023px),(orientation:portrait){
+  .stage-race.running .art-stage{transform-origin:calc(var(--cx) * 100%) 0;transform:scale(1.12)}
+  .stage-race.running.race-slowmo .art-stage{transform:scale(1.15)}
+}
+/* 거리 재기: 두 주자 머리 위의 금빛 막대 + 앞 끝까지 내려오는 점선, 위에 이름표 */
+/* 두 주자 사이 거리: 코드로 그린 막대·점선 없이(설계서 10.13) 이름표 글자만 두 주자 사이 위 가운데에 띄운다.
+   상자는 보이지 않는 자리 잡기용(left·width = 두 주자 사이) */
+.race-gap{position:absolute;z-index:3;top:29%;height:0;border:0;pointer-events:none}
+.race-gap span{position:absolute;bottom:calc(100% + 10px);left:50%;transform:translateX(-50%);font:700 clamp(13px,1.6cqw,22px)/1.2 var(--serif);
+  color:#ffe3a0;text-shadow:0 1px 3px #000,0 0 10px #000,0 0 2px #000;white-space:nowrap;padding:2px 10px;border-radius:999px;background:rgba(14,10,6,.55)}
+.race-gap[hidden]{display:none}
+/* 속삭임은 화면 기준(좁은 화면: 그림 윗부분, 그림 높이 = 170cqw × 2/3) */
+.race-whisper{position:absolute;z-index:4;top:max(104px,calc((100cqh - var(--wrap-space)) * .17));left:50%;transform:translateX(-50%);margin:0;width:max-content;max-width:94%;text-align:center;
+  font:600 clamp(15px,2.1cqw,32px)/1.45 var(--serif);color:#ece4ff;letter-spacing:.05em;word-break:keep-all;
+  text-shadow:0 0 4px #000,0 0 14px #000,0 0 28px rgba(110,70,190,.95)}
+.race-whisper[hidden]{display:none}
+.race-whisper.say{animation:whisper 1.3s ease-out both}
+@keyframes whisper{from{opacity:0;filter:blur(7px);letter-spacing:.3em}to{opacity:1;filter:blur(0)}}
+.race-run{align-self:center;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:150px;min-height:48px;padding:10px 30px;border-radius:999px;
+  font:700 19px/1 var(--serif);letter-spacing:.06em;color:#9aa1ad;background:rgba(17,21,29,.88);border:1px solid var(--gold-line);cursor:not-allowed;
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);transition:background .3s,color .3s}
+.race-run .lock{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.race-run.open{color:#2a1d08;background:linear-gradient(#f6da92,#d9a848);border-color:#ffe8ad;cursor:pointer;animation:run-pulse 1.4s ease-out infinite}
+.race-run.open .lock{display:none}
+.race-run.gone{visibility:hidden}
+.race-run:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.race-run.nudge{animation:run-nudge .4s ease-in-out,run-pulse 1.4s ease-out infinite}
+@keyframes run-pulse{from{box-shadow:0 0 0 0 rgba(255,214,119,.65)}to{box-shadow:0 0 0 16px rgba(255,214,119,0)}}
+@keyframes run-nudge{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+
+/* PC 가로: 두 사람이 양쪽에 크게 서고(듣는 사람은 어둡게), 대화 상자가 몸 아래쪽을 덮는다. 그림은 화면을 꽉 채운다. */
+@media (min-width:1024px) and (orientation:landscape){
+  .stage-char{left:auto;bottom:0;height:min(90cqh,58cqw);transform:none}
+  .stage-char.kind-bust{height:min(84cqh,44cqw)}
+  .stage-char.left{left:3cqw}
+  .stage-char.right{right:3cqw}
+  .stage-char:not(.current){opacity:1;visibility:visible}
+  .stage-char.dim{transform:scale(.96)}
+  .stage-char.enter{opacity:0;transform:translateY(20px)}
+  .stage-char.enter.left{transform:translateX(-40px)}
+  .stage-char.enter.right{transform:translateX(40px)}
+  .stage-char.leave{opacity:0;visibility:hidden}
+  .stage-event .art-stage{--w:max(100cqw,150cqh);top:calc((100cqh - var(--h)) / 2)}
+  .stage-race .art-stage{--w:max(100cqw,150cqh);--h:calc(var(--w) * 2 / 3);top:calc(100cqh - var(--h))}
+  .race-whisper{top:15%}
+  .stage-race.race-slowmo .backdrop::before{background:radial-gradient(ellipse 62% 70% at 76% 56%,transparent 42%,rgba(10,6,2,.45) 70%,rgba(6,3,0,.85))}
+  .race-run{font-size:22px;min-height:56px;padding:12px 40px;align-self:flex-end;margin-right:24px}
+  .ev-bar{justify-content:flex-end;margin-right:24px;gap:14px}
+  .ev-act{font-size:22px;min-height:56px;padding:12px 40px}
+}
+.talk-face.bust{background:var(--sunk) 50% 6%/210% no-repeat}
+
+/* 증명 퍼즐(ui/puzzle.js, 설계서 10.5·10.13): 대화 무대 위 화면 전체. 카드는 유화풍 밀랍 서판(.wax), 그림 카드는 서판 + 금박(clip-path).
+   글자 색은 무대 그림 위라 밝은 테마에서도 어두운 값 그대로. */
+.talk-screen.pz-on .talk-wrap,.talk-screen.pz-on .stage-chars{visibility:hidden}
+/* 퍼즐이 떠 있어도 소리 단추는 그 위에(손가락으로 끌 수 있게). 톱니(설정)는 퍼즐 아래 — 퍼즐을 마친 뒤에 연다 */
+body:has(> .puzzle) > .snd:not(.gear){z-index:36;--ink-3:#b3b9c3;--raise:rgba(25,31,41,.72);--line:#2a3240;--gold:#d6b36a;--gold-2:#e9cd92;
+  --gold-soft:rgba(25,31,41,.55);--gold-line:rgba(214,179,106,.45)}
+.puzzle{--card-h:62px;--fig:58px;--pz-ink:#eadbb8;--pz-dim:#bba98a;--pz-gold:#ecc77e;
+  position:fixed;inset:0;z-index:35;display:flex;justify-content:center;color:#f0eadd; /* 소리·톱니 단추(30) 위, 설정 창(40) 아래 */
+  background:rgba(7,9,13,.8);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);animation:fade .35s ease-out}
+.pz-inner{display:flex;flex-direction:column;gap:8px;width:min(1180px,100%);height:100%;min-height:0;
+  padding:max(12px,env(safe-area-inset-top)) 14px max(12px,env(safe-area-inset-bottom))}
+.pz-head{flex:none;padding-right:52px} /* 오른쪽 위 소리 단추 자리 */
+.pz-kicker{font-family:var(--display);font-size:12px;letter-spacing:.28em;color:#c9a75e}
+.pz-title{font-family:var(--serif);font-size:19px;line-height:1.3;color:#e9cd92;text-align:left;margin:1px 0 0}
+.pz-how{font-family:var(--serif);font-size:13px;color:#c2c6cd;margin-top:2px}
+.pz-body{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;display:flex;flex-direction:column;gap:12px;padding:2px 2px 6px}
+.pz-col{min-width:0}
+.pz-sub{font-family:var(--serif);font-size:12.5px;font-weight:600;color:#d6b36a;letter-spacing:.12em;text-align:left;margin:0 0 6px}
+.pz-slots{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.pz-slot{display:grid;grid-template-columns:22px minmax(0,1fr);align-items:center;gap:6px;min-height:var(--card-h);border-radius:12px}
+.pz-no{font-family:var(--display);font-size:17px;font-weight:600;color:#d6b36a;text-align:center}
+.pz-empty{display:flex;align-items:center;min-height:var(--card-h);padding:0 14px;border:1px dashed rgba(214,179,106,.42);border-radius:10px;
+  font-family:var(--serif);font-size:13px;color:#9098a5;background:rgba(12,16,23,.55)}
+.pz-empty[hidden]{display:none}
+.pz-pool{display:flex;flex-direction:column;gap:6px;min-height:var(--card-h);border-radius:12px}
+.pz-pool-item[hidden]{display:none}
+.pz-slot.pz-over .pz-empty,.pz-slot.pz-over .pz-card{outline:2px solid #e9cd92;outline-offset:2px}
+.pz-col-pool.pz-over{outline:2px dashed #e9cd92;outline-offset:2px;border-radius:12px}
+.puzzle.pool-empty .pz-pool{min-height:0}
+
+.pz-card.wax{border-width:11px;border-image-width:11px;border-radius:5px}
+.pz-card{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;width:100%;min-height:var(--card-h);margin:0;padding:3px 2px 3px 8px;
+  font:inherit;font-family:var(--display);font-size:14.5px;line-height:1.5;color:var(--pz-ink);text-align:left;cursor:grab;
+  touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;text-shadow:0 1px 0 rgba(0,0,0,.55)}
+.pz-card.has-fig{grid-template-columns:auto minmax(0,1fr) auto;padding-left:3px}
+.pz-card:hover{filter:brightness(1.08)}
+.pz-card:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.pz-card.pz-drag{position:relative;z-index:6;cursor:grabbing;filter:brightness(1.12) drop-shadow(0 16px 18px rgba(0,0,0,.65))}
+.puzzle.dragging .pz-card:not(.pz-drag){pointer-events:none}
+.pz-text{min-width:0;word-break:keep-all;overflow-wrap:anywhere}
+.pz-pic{display:block;font-family:var(--serif);font-size:.95em;color:var(--pz-ink)}
+.pz-eq{display:block;font-size:1.12em;color:var(--pz-gold);margin-top:1px}
+.pz-grip{font-family:var(--sans);font-size:17px;line-height:1;color:rgba(234,219,184,.42);padding:10px 6px;margin:-6px 0;touch-action:none;cursor:grab}
+/* 그림: 서판의 새긴 사각형 둘레만 잘라 보이고, 금박 겹은 새긴 사각형 안쪽(rules/proof.js TABLET_INNER)에 딱 맞춘다 */
+.pz-fig{position:relative;width:var(--fig);aspect-ratio:1;overflow:hidden;border-radius:3px;flex:none}
+.pz-tablet{position:absolute;max-width:none;height:auto;aspect-ratio:1;pointer-events:none}
+.pz-leaf{position:absolute;pointer-events:none}
+.pz-sheet{position:absolute;inset:0;background-size:170%;background-repeat:no-repeat;filter:brightness(var(--light,1)) saturate(1.05)}
+.pz-fig-para{width:calc(var(--fig) * 1.7);aspect-ratio:1.7}
+.pz-para{position:absolute}
+.pz-tris{position:absolute;inset:0;filter:drop-shadow(0 0 .8px rgba(60,32,0,.85))}
+/* 식: 변수는 기울임, 첨자는 작게, Σ는 위아래 첨자 */
+.puzzle .mx-v,.proof .mx-v{font-family:'STIX Two Text',serif;font-style:italic;padding-right:.04em}
+.puzzle sub,.puzzle sup,.proof sub,.proof sup{font-size:.68em;line-height:0}
+.mx-nb{white-space:nowrap}
+.mx-sum{display:inline-flex;align-items:center;vertical-align:-.28em;margin:0 .12em 0 .06em;line-height:1}
+.mx-sig{font-size:1.42em;line-height:1}
+.mx-lims{display:inline-flex;flex-direction:column;justify-content:space-between;font-size:.62em;line-height:1.1;margin-left:.1em}
+
+.pz-hint{flex:none;min-height:1.5em;font-family:var(--serif);font-size:13.5px;line-height:1.5;color:#ffbe94;text-align:center;word-break:keep-all}
+.pz-hint:empty{min-height:0}
+.pz-bar{flex:none;display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
+.pz-btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;min-width:44px;padding:8px 18px;border-radius:999px;cursor:pointer;
+  font-family:var(--serif);font-size:15px;font-weight:600;color:#e9e1cf;background:rgba(17,21,29,.82);border:1px solid rgba(214,179,106,.45)}
+.pz-check,.pz-next{min-width:132px;padding:8px 26px;font-weight:700;font-size:17px;letter-spacing:.04em;color:#2a1d08;
+  background:linear-gradient(#f6da92,#d9a848);border-color:#ffe8ad;box-shadow:0 6px 18px rgba(0,0,0,.45)}
+.pz-check:disabled{opacity:.42;cursor:not-allowed;box-shadow:none}
+.pz-btn:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.pz-btn:not(:disabled):active{filter:brightness(.92)}
+.pz-ok{display:flex;align-items:baseline;gap:10px;font-family:var(--serif)}
+.pz-ok-title{font-size:19px;color:#f6da92}
+.pz-ok-exp{font-family:var(--display);font-size:16px;color:#e9cd92}
+.pz-wrong .pz-card{outline:2px solid #ff9357;outline-offset:2px}
+.pz-wrong .pz-no{color:#ff9357}
+.puzzle.solved .pz-card{cursor:default}
+.puzzle.solved .pz-col-pool{display:none}
+.puzzle.solved .pz-slot .pz-card{filter:brightness(1.1);box-shadow:0 0 0 1px rgba(246,218,146,.65),0 0 22px -4px rgba(236,199,126,.55)}
+@media (prefers-reduced-motion:no-preference){
+  .pz-wrong .pz-card{animation:hit .42s ease-in-out} /* 전투의 맞은 흔들림(hit)과 같은 모양 */
+  .puzzle.solved .pz-slot .pz-card{animation:pz-lit .8s ease-out calc(var(--k,0)*110ms) both}
+  .pz-ok{animation:rise .3s ease-out both}
+}
+@keyframes pz-lit{from{filter:brightness(1)}45%{filter:brightness(1.35)}}
+
+/* 그림 카드가 있는 난이도(중학·성인): 카드 높이 = 그림 + 서판 틀 */
+.puzzle.tier-middle,.puzzle.tier-adult{--fig:62px;--card-h:calc(var(--fig) + 30px)}
+.pz-pool-done{display:none;align-items:center;min-height:var(--card-h);padding:0 14px;font-family:var(--serif);font-size:13.5px;color:#c2c6cd;word-break:keep-all}
+.puzzle.pool-empty:not(.solved) .pz-pool-done{display:flex}
+/* 좁은 화면(한 열): 빈 자리는 낮게 — 카드 더미가 첫 화면에 보이게 */
+@media (max-width:599px){
+  .pz-empty{min-height:44px}
+  .pz-slot{min-height:44px}
+  .pz-bar{gap:6px;flex-wrap:nowrap}
+  .pz-btn{padding:8px 13px;font-size:14px}
+  .pz-check,.pz-next{min-width:104px;padding:8px 16px;font-size:15.5px}
+}
+.puzzle.tier-middle .pz-card{font-family:var(--serif);font-size:13.5px;line-height:1.55}
+
+/* 넓은 화면: 왼쪽 '순서', 오른쪽 '카드 더미' — 각 열이 따로 스크롤 */
+@media (min-width:600px){
+  .pz-body{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px;overflow:hidden}
+  .pz-col{overflow-y:auto;overscroll-behavior:contain;min-height:0;padding:2px 4px 6px 2px}
+  .puzzle.solved .pz-body{grid-template-columns:minmax(0,760px);justify-content:center}
+
+}
+/* 낮은 가로 화면(가로 폰): 머리줄을 한 줄로, 카드·그림을 줄인다 */
+@media (max-height:520px){
+  .puzzle{--card-h:52px;--fig:48px}
+  .puzzle.tier-middle,.puzzle.tier-adult{--fig:46px}
+  .pz-inner{gap:6px;padding-top:max(8px,env(safe-area-inset-top));padding-bottom:max(8px,env(safe-area-inset-bottom))}
+  .pz-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+  .pz-kicker{display:none}
+  .pz-title{font-size:16px}
+  .pz-how{font-size:12.5px;margin:0}
+  .pz-sub{font-size:11.5px;margin-bottom:4px}
+  .pz-card{font-size:13px;line-height:1.4}
+  .puzzle.tier-middle .pz-card{font-size:12.5px;line-height:1.45}
+  .pz-btn{min-height:44px;padding:6px 16px;font-size:14px}
+  .pz-check,.pz-next{font-size:15px;min-width:112px}
+  .pz-hint{font-size:12.5px}
+}
+/* PC 가로 */
+@media (min-width:1024px) and (orientation:landscape){
+  .puzzle{--card-h:76px;--fig:84px}
+  .puzzle.tier-middle,.puzzle.tier-adult{--fig:70px}
+  .pz-body{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
+  .puzzle.tier-middle .pz-slots,.puzzle.tier-middle .pz-pool{gap:7px}
+  .pz-inner{padding:18px 32px 20px;gap:10px}
+  .pz-head{text-align:center;padding:0 80px}
+  .pz-title{font-size:27px;text-align:center}
+  .pz-kicker{font-size:12.5px}
+  .pz-how{font-size:16px}
+  .pz-body{gap:32px}
+  .pz-sub{font-size:14px;margin-bottom:8px}
+  .pz-slots,.pz-pool{gap:9px}
+  .pz-slot{grid-template-columns:28px minmax(0,1fr);gap:8px}
+  .pz-no{font-size:21px}
+  .pz-empty{font-size:15px}
+  .pz-card{font-size:17px;padding:4px 4px 4px 12px;gap:14px}
+  .puzzle.tier-middle .pz-card{font-size:15px;line-height:1.5}
+  .pz-card.has-fig{padding-left:4px}
+  .pz-hint{font-size:16px}
+  .pz-pool-done{font-size:16px}
+  .pz-btn{font-size:16px;padding:8px 22px}
+  .pz-check,.pz-next{font-size:18px;min-width:150px}
+  .pz-ok-title{font-size:22px}
+}
+
+/* 도감 '기록' 탭: 증명 */
+.proofs{display:flex;flex-direction:column;gap:10px}
+.proof{padding:8px 14px 10px;min-width:0}
+.proof .c-name{color:var(--wax-gold);text-shadow:0 1px 0 rgba(0,0,0,.6)}
+.proof-steps{margin:6px 0 0;padding-left:1.6em;font-family:var(--display);font-size:14px;line-height:1.6;color:var(--wax-ink);word-break:keep-all;text-shadow:0 1px 0 rgba(0,0,0,.45)}
+.proof-steps li::marker{color:var(--wax-gold);font-weight:600}
+.proof-steps .pz-eq{display:inline;color:var(--wax-gold)}
+.proof-open{display:flex;align-items:center;gap:8px;font-family:var(--serif);font-size:13.5px;color:var(--wax-dim);margin-top:4px}
+.proof-open svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6}
+@media (min-width:1024px) and (orientation:landscape){.proof{padding:10px 18px 14px}.proof-steps{font-size:17.5px;line-height:1.7}.proof-open{font-size:16px}}
+/* 3장 「노래 풀기」(verse-decode.js): (좁은 화면은 위쪽 단추를 피해 70cqw까지) 그린 야자잎 수 판(palm-leaf)은 노래판 위쪽 빈 나무 자리(그림 x 27~73%, 가운데 y 11%)에 놓인다. 보이는 몸체(그림 1327x179)만 잘라 담는다 */
+.vd-strip{position:absolute;left:50%;margin-left:calc(min(46%,70cqw) / -2);top:6.4%;width:min(46%,70cqw);aspect-ratio:1327/179;background-repeat:no-repeat;background-size:115.75% auto;background-position:50.2% 45.9%;filter:drop-shadow(0 3px 3px rgba(0,0,0,.55));transition:filter .6s ease}
+.vd-strip.glow{filter:brightness(1.18) drop-shadow(0 0 8px rgba(255,226,140,.85))}
+.vd-tag{top:19%;white-space:pre-line;text-align:center;border-radius:18px}
+@media (max-width:1023px),(orientation:portrait){.vd-tag{left:calc(var(--cx) * 100%)}}
+/* 3장 「일식」(eclipse.js): 달 그림(moon-disc 1024px, 어두운 원 지름 654px)은 해보다 조금 크게. 그림 안 어두운 원의 가운데(50.3%, 48.1%)가 left·top에 온다 */
+.ec-moon{position:absolute;width:5.08%;translate:-50.3% -48.1%;pointer-events:none}
+.ec-tag{top:38%;text-align:center}
+@media (max-width:1023px),(orientation:portrait){.ec-tag{left:calc(var(--cx) * 100%)}}
+
+/* 3장 「잎 엮기」(leaf-bind.js): 그린 야자잎 조각(palm-leaf, 몸체 1327x179만 잘라 담음)을 끌어 새긴 판 위에 쌓는다. 다음 잎(.next)만 잡힌다(눌림 자리는 위아래·옆으로 넓힘) */
+@property --sp{syntax:'<number>';inherits:true;initial-value:0}
+.lb-leaf{position:absolute;aspect-ratio:1327/179;translate:-50% -50%;background-repeat:no-repeat;background-size:115.75% auto;background-position:50.2% 45.9%;
+  filter:brightness(.8) saturate(.9) drop-shadow(0 3px 3px rgba(0,0,0,.6));pointer-events:none}
+.lb-leaf.next{pointer-events:auto;touch-action:none;cursor:grab}
+.lb-leaf.next::after{content:'';position:absolute;inset:-16px -8px}
+.lb-leaf.held{cursor:grabbing;filter:brightness(1) saturate(1) drop-shadow(0 8px 7px rgba(0,0,0,.5))}
+.ev-leaf-bind.bound .lb-leaf.set{filter:brightness(1.1) drop-shadow(0 0 7px rgba(255,226,140,.8))}
+@media (prefers-reduced-motion:no-preference){.lb-leaf{transition:filter .6s ease}}
+.lb-tag{top:33%;text-align:center}
+@media (max-width:1023px),(orientation:portrait){.lb-tag{left:calc(var(--cx) * 100%)}}
+/* 3장 「끊긴 금실」(thread-snap.js): 같은 그림을 밝게 해 금실 오른쪽 조각을 따라 잘라 보이고(clip-path), 케랄라 쪽에서부터 드러낸다(--sp). 끊긴 자리에 보푸라기(fx-snap-thread) 두 쪽 */
+.ts-glow{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;filter:sepia(.55) saturate(1.8) brightness(1.7);
+  --e:calc(78% - var(--sp) * 29%);
+  -webkit-mask-image:linear-gradient(90deg,transparent var(--e),#000 calc(var(--e) + 1.5%));mask-image:linear-gradient(90deg,transparent var(--e),#000 calc(var(--e) + 1.5%))}
+.ts-gap{position:absolute;aspect-ratio:3/2;mix-blend-mode:screen}
+.ts-fray{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0}
+/* 4장 「동전 더미 밀기」(coin-slide.js): 그린 은화(coin-side, 정사각 판) 열 닢씩 두 더미. 판 안 은화의 아래 끝(69%)이 자리(left·top)에 온다. 같은 높이의 두 닢만 금빛으로(.lit) */
+.cs-coin{position:absolute;display:block;aspect-ratio:1;filter:drop-shadow(0 2px 2px rgba(0,0,0,.45))}
+.cs-coin.lit{filter:brightness(1.5) sepia(.7) saturate(2.2) drop-shadow(0 0 4px rgba(255,220,130,1)) drop-shadow(0 0 10px rgba(255,200,90,.85))}
+@media (prefers-reduced-motion:no-preference){.cs-coin{transition:filter .6s ease}}
+.cs-count{top:50%}
+.cs-tag{top:8%;text-align:center}
+@media (max-width:1023px),(orientation:portrait){.cs-tag{left:calc(var(--cx) * 100%)}}
+/* 4장 「한순간의 빠르기」(instant-speed.js): 그린 놋쇠 공(brass-ball, 정사각 판, 공 아래 끝 84%)이 홈의 밝은 결 위를 구른다(판의 80%가 결에 온다).
+   1초 지점에 옅은 공 하나가 남고, 잰 구간은 같은 그림을 밝게 해 홈 결을 따라 잘라 보인다(clip-path) */
+.ev-instant-speed{z-index:auto}
+.is-ball{position:absolute;display:block;width:4.4%;aspect-ratio:1;translate:-50% -80%;filter:drop-shadow(0 3px 3px rgba(0,0,0,.5))}
+.is-mark{opacity:.6;filter:saturate(.7)}
+.is-glow{position:absolute;inset:0;width:100%;height:100%;display:block;filter:sepia(.5) saturate(1.8) brightness(1.65)}
+.is-tag{top:9%}
+@media (max-width:1023px),(orientation:portrait){.is-tag{left:calc(var(--cx) * 100%)}}
+/* 4장 「찢어진 실」(thread-tear.js): 같은 그림을 밝게 해 금실을 따라 잘라 보이고(clip-path), 아래에서부터 매듭까지 드러낸다(--sp). 매듭에 보푸라기(fx-snap-thread) 두 쪽 */
+.ev-thread-tear{z-index:auto}
+.tt-glow{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;filter:sepia(.55) saturate(1.8) brightness(1.7);
+  --e:calc(var(--sp) * 58%);
+  -webkit-mask-image:linear-gradient(0deg,#000 var(--e),transparent calc(var(--e) + 1.5%));mask-image:linear-gradient(0deg,#000 var(--e),transparent calc(var(--e) + 1.5%))}
+.tt-gap{position:absolute;aspect-ratio:3/2;filter:drop-shadow(0 0 3px rgba(255,200,90,.6))} /* 밝은 땅 위로도 당겨지므로 섞기 없이 얹는다 */
+.tt-fray{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0}
+/* 4장 「같은 산의 두 길」(two-paths.js): 빈 카드(card-blank, 정사각 판 — 그린 카드 가로 19~81%, 세로 6~93%) 아래 끝 가운데가 길 위 자리에 온다.
+   카드 글자(o, dx)와 꼭대기 금박 판의 '2x'는 게임이 얹는 글자. 판의 빛은 같은 그림을 판 모양대로 잘라 밝힌 것(clip-path) */
+.tp-card,.lc-card{position:absolute;aspect-ratio:1;translate:-50% -93%;filter:drop-shadow(0 3px 4px rgba(0,0,0,.55))}
+.tp-card>img,.lc-card>img{position:absolute;inset:0;width:100%;height:100%;display:block}
+.tp-glyph,.lc-glyph{position:absolute;left:50%;top:49%;translate:-50% -50%;white-space:nowrap;font:italic 700 calc(var(--w) * .024)/1 var(--serif);color:#3a230c}
+.tp-card.lit,.lc-card.lit{filter:drop-shadow(0 0 4px rgba(255,214,120,.95)) drop-shadow(0 3px 4px rgba(0,0,0,.5))}
+.tp-glow{position:absolute;inset:0;width:100%;height:100%;display:block;filter:brightness(1.3) saturate(1.15) drop-shadow(0 0 5px rgba(255,214,120,.85))}
+.tp-top{position:absolute;margin:0;translate:-50% -50%;white-space:nowrap;font:italic 700 calc(var(--w) * .017)/1 var(--serif);color:#4a2a06;text-shadow:0 1px 0 rgba(255,240,190,.7)}
+.tp-tag{top:7.5%}
+@media (max-width:1023px),(orientation:portrait){.tp-tag,.lc-tag,.bf-tag{left:calc(var(--cx) * 100%)}}
+/* 4장 「글자 세기」(letter-count.js): 카드의 가운데가 자리(left·top)에 온다. 묶인 카드(.lit)에는 묶음 글자(6a, 13e…) */
+.lc-card{translate:-50% -50%}
+.lc-card.lit{z-index:1} /* 묶인 카드는 흩어진 카드 위로 */
+.lc-glyph{font-size:calc(var(--w) * .017);font-style:normal}
+.lc-tag{top:8%}
+/* 4장 「상자 접기」(box-fold.js): 양철판·상자 조각(1024² 정사각 판). 하나만 보인다(.on) */
+.bf-piece{position:absolute;display:block;aspect-ratio:1;opacity:0;filter:drop-shadow(0 6px 6px rgba(0,0,0,.5))}
+.bf-piece.on{opacity:1}
+.bf-piece[data-x="0"]{transform:scaleY(.45)} /* 양철판은 작업대 위에 눕힌다(2D로 납작하게 — 아래 끝은 그대로) */
+.bf-tag{top:8%}
+/* 「유령이 사라지는 순간」: 셈 카드(.gv-card, 판의 아래 끝 가운데가 자리)와 그 사이 뒤의 유령(.gv-ghost, 짙기만 바뀐다) */
+.gv-ghost{position:absolute;display:block;aspect-ratio:1;translate:-50% -95%;opacity:.18;filter:drop-shadow(0 0 10px rgba(255,220,140,.45))}
+.gv-card{position:absolute;aspect-ratio:1;translate:-50% -93%;opacity:0;filter:drop-shadow(0 3px 4px rgba(0,0,0,.55))}
+.gv-card.on{opacity:1}
+.gv-card>img{position:absolute;inset:0;width:100%;height:100%;display:block}
+.gv-card.on.faded{opacity:.22;filter:blur(1.5px) brightness(.8)} /* 3번: o가 남은 카드는 흐려지고 2x만 남는다 */
+.gv-card.lit{filter:drop-shadow(0 0 5px rgba(255,214,120,.95)) drop-shadow(0 3px 4px rgba(0,0,0,.5))}
+.gv-glyph{position:absolute;left:50%;top:49%;translate:-50% -50%;white-space:nowrap;font:italic 700 max(12px,calc(var(--w) * .0135))/1 var(--serif);color:#3a230c}
+.gv-tag{top:7.5%}
+@media (max-width:1023px),(orientation:portrait){.gv-tag{left:calc(var(--cx) * 100%)}}
+/* 5장 「넘지 않는 벽」(wall-stack.js): 네모 조각(.ws-tile = 그린 네모가 꼭 차는 칸, 안의 그림은 판 여백만큼 넘친다)·넓이 글·금테 '2' */
+.ws-tile{position:absolute;opacity:0}
+.ws-tile.on{opacity:1}
+.ws-tile>img{position:absolute;display:block;max-width:none;filter:drop-shadow(0 3px 4px rgba(0,0,0,.45))}
+.ws-area{position:absolute;left:50%;top:50%;translate:-50% -50%;white-space:nowrap;font:700 max(12px,calc(var(--w) * var(--side) * .26))/1 var(--serif);color:#4a2a08}
+.ws-frame{position:absolute;translate:-50% -50%;font:700 calc(var(--w) * .03)/1 var(--serif);color:#6b4a12}
+.ws-tag{top:8%}
+/* 「사인 곡선의 구슬」(sine-beads.js): 구슬(1024² 판, 그린 구슬의 가운데가 근 자리)과 양 끝 '…' 금박(금박 그림을 글자 모양으로) */
+.sn-bead{position:absolute;display:block;aspect-ratio:1;opacity:0;filter:drop-shadow(0 2px 3px rgba(0,0,0,.55))}
+.sn-bead.on{opacity:1}
+.sn-more{position:absolute;translate:-50% -62%;opacity:0;font:900 calc(var(--w) * .064)/1 var(--serif);color:transparent;background-size:cover;
+  -webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 1px 1px rgba(60,30,0,.7))}
+.sn-more.on{opacity:1}
+.sn-tag{top:6%}
+/* 「이름 부르기」(name-call.js): 보스(짙기만 바뀜)·숫자 띠(풀림 = clip-path)·금박 이름 π²/6(금박 그림을 글자 모양으로) */
+.nc-boss{position:absolute;display:block;aspect-ratio:3/2;filter:drop-shadow(0 0 12px rgba(0,0,0,.6))}
+.nc-strip{position:absolute;aspect-ratio:3/2}
+.nc-strip-art{position:absolute;inset:0;width:100%;height:100%;display:block;filter:drop-shadow(0 4px 6px rgba(0,0,0,.6))}
+.nc-digits{position:absolute;top:48%;translate:-50% -50%;white-space:nowrap;font:italic 700 calc(var(--w) * var(--sw) * .046)/1 var(--serif);color:#3a230c}
+.nc-digits.dim{opacity:.2}
+.nc-name{position:absolute;translate:-50% -50%;opacity:0;white-space:nowrap;font:900 calc(var(--w) * .062)/1.15 var(--serif);color:transparent;background-size:cover;
+  -webkit-background-clip:text;background-clip:text;
+  filter:drop-shadow(0 0 1px #2a1600) drop-shadow(0 0 1px #2a1600) drop-shadow(0 2px 3px rgba(20,10,0,.85))}
+.nc-name.on{opacity:1}
+.nc-name.lit{filter:drop-shadow(0 0 1px #2a1600) drop-shadow(0 0 1px #2a1600) drop-shadow(0 0 7px rgba(255,214,120,.95)) drop-shadow(0 2px 3px rgba(20,10,0,.85))}
+.nc-tag{top:6%}
+@media (max-width:1023px),(orientation:portrait){.ws-tag,.sn-tag,.nc-tag{left:calc(var(--cx) * 100%)}}
+/* 5장 금실(thread-join ev-thread-neva): 이은 뒤 처진 실이 펴지는 정도(--taut)와, 그림 속 처진 실을 덮는 양피지 조각(같은 그림을 띠로 잘라 옮김) */
+@property --taut{syntax:'<number>';inherits:true;initial-value:0}
+.tj-patch{position:absolute;inset:0;opacity:calc(var(--taut) * var(--o,1))}
+.tj-patch>img{position:absolute;inset:0;width:100%;height:100%;display:block}
+.ev-thread:is([data-art="ev-thread-neva"],[data-art="ev-thread-gottingen"],[data-art="ev-thread-paris"],[data-art="ev-thread-berlin"]) .tj-strand{mix-blend-mode:normal}
+/* 「뒤집히는 동전」(coin-flip.js): 앞·뒤 그림을 겹친 동전 판(가로로 접혔다 펴짐 = 2D scaleX)과 굴러 나가는 검은 알 */
+.cf-coin{position:absolute;aspect-ratio:1;translate:-50% -50%;filter:drop-shadow(0 6px 6px rgba(0,0,0,.6))}
+.cf-face{position:absolute;inset:0;width:100%;height:100%;display:block}
+.cf-egg{position:absolute;display:block;aspect-ratio:1;translate:-50% -86%;transform-origin:50% 55%;filter:drop-shadow(0 4px 5px rgba(0,0,0,.7))}
+.cf-tag{top:8%}
+@media (prefers-reduced-motion:no-preference){
+  .ev-coin-flip.endless .cf-coin{animation:cf-spin 1.04s ease-in-out infinite}
+  .ev-coin-flip.endless .cf-face.front{animation:cf-front 1.04s step-end infinite}
+  .ev-coin-flip.endless .cf-face.back{animation:cf-back 1.04s step-end infinite}
+}
+@keyframes cf-spin{0%,50%,100%{scale:1 1}25%,75%{scale:.04 1}}
+@keyframes cf-front{0%{opacity:1}25%{opacity:0}75%{opacity:1}}
+@keyframes cf-back{0%{opacity:0}25%{opacity:1}75%{opacity:0}}
+/* 「다리 지도」(bridge-map.js): 발자국(판 가운데가 걸음 자리, 걷는 쪽으로 rotate, 왼발은 좌우 뒤집기)과 땅마다의 금박 수 */
+.bm-foot{position:absolute;display:block;aspect-ratio:1;translate:-50% -50%;opacity:0;filter:drop-shadow(0 1px 1.5px rgba(30,15,0,.75))}
+.bm-foot.on{opacity:1}
+.bm-deg{position:absolute;translate:-50% -50%;opacity:0;font:900 calc(var(--w) * .06)/1 var(--serif);color:transparent;background-size:cover;
+  -webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 0 1px #2a1600) drop-shadow(0 0 1px #2a1600) drop-shadow(0 2px 3px rgba(20,10,0,.85))}
+.bm-deg.on{opacity:1}
+.bm-tag{top:6%}
+/* 「불어나는 저금통」(piggy-bank.js): 은화 더미(판의 아래 끝 69%가 동전 자리)와 e 높이의 금줄(금박 띠)·'2.718…' 금박 글자 */
+.pb-coin{position:absolute;display:block;aspect-ratio:1;opacity:0;filter:drop-shadow(0 2px 2px rgba(0,0,0,.45))}
+.pb-coin.on{opacity:1}
+.pb-line{position:absolute;height:.55%;translate:0 -100%;opacity:0;background-size:cover;background-position:50% 50%;filter:drop-shadow(0 0 4px rgba(255,214,120,.9))}
+.pb-line.on{opacity:1}
+.pb-e{position:absolute;translate:-50% -100%;opacity:0;white-space:nowrap;font:900 calc(var(--w) * .03)/1 var(--serif);color:transparent;background-size:cover;
+  -webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 0 1px #2a1600) drop-shadow(0 0 1px #2a1600) drop-shadow(0 2px 3px rgba(20,10,0,.85))}
+.pb-e.on{opacity:1}
+.pb-tag{top:8%}
+@media (max-width:1023px),(orientation:portrait){.cf-tag,.bm-tag,.pb-tag{left:calc(var(--cx) * 100%)}}
+/* 6장 「끝없이 자라는 탑」(harmonic-tower.js): 벽돌(.ht-brick = 그린 벽돌이 꼭 차는 칸, 두께 ∝ 1/k)·금박 띠(묶음 높이의 가는 띠)·'1/2보다 큼' 글자.
+   .ht-tower는 그림판 크기 — 셋째 누름에 그림 위로 넘친 꼭대기를 자른다(사건 칸 밖으로 나가지 않음). 이름표는 받침판 앞면 위(탑 꼭대기를 가리지 않게) */
+.ht-tower{position:absolute;inset:0;overflow:hidden}
+.ht-brick{position:absolute;opacity:0}
+.ht-brick.on{opacity:1}
+.ht-brick>img{position:absolute;display:block;max-width:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}
+.ht-num{position:absolute;left:50%;top:50%;translate:-50% -50%;white-space:nowrap;font:700 calc(var(--w) * .022)/1 var(--serif);color:#3a1606;text-shadow:0 0 3px rgba(255,200,150,.5)}
+.ht-band{opacity:0}
+.ht-band.on{opacity:1}
+.ht-band-leaf{position:absolute;background-size:cover;background-position:50% 50%;border-radius:999px;filter:drop-shadow(0 0 4px rgba(255,214,120,.85))}
+.ht-band-text{position:absolute;left:var(--tx);translate:0 -50%;white-space:nowrap;font:700 calc(var(--w) * .016)/1.2 var(--serif);color:#ffe6a6;text-shadow:0 1px 3px #000,0 0 2px #000}
+.ht-tag{top:71%}
+/* 「비율 저울」(ratio-scale.js): 접시에 선 숫자 카드(글은 게임)·받침점을 축으로 도는 금박 바늘(금박을 가는 바늘 모양으로 자름)·금박 글자 '1' */
+.rs-card{position:absolute;opacity:0;filter:drop-shadow(0 3px 4px rgba(0,0,0,.55))}
+.rs-card.on{opacity:1}
+.rs-card>img{position:absolute;display:block;max-width:none}
+.rs-num{position:absolute;left:50%;top:50%;translate:-50% -50%;white-space:nowrap;font:italic 700 max(12px,calc(var(--w) * .0135))/1 var(--serif);color:#3a230c}
+.rs-needle{position:absolute;translate:-50% -100%;transform-origin:50% 100%;background-size:cover;background-position:50% 50%;clip-path:polygon(50% 0%,68% 78%,50% 100%,32% 78%)}
+.rs-one{position:absolute;translate:-50% -50%;font:900 calc(var(--w) * .03)/1 var(--serif);color:transparent;background-size:cover;
+  -webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 0 1px #2a1600) drop-shadow(0 0 1px #2a1600) drop-shadow(0 2px 3px rgba(20,10,0,.85))}
+.rs-tag{top:6%}
+/* 「따지기」(weigh-sums.js): 보스(짙기만 바뀜)·눕힌 값표(두 조각 = 같은 카드를 맞물리는 두 clip-path로)·둥근 금박 인장 */
+.wg-boss{position:absolute;display:block;aspect-ratio:1;filter:drop-shadow(0 0 12px rgba(0,0,0,.6))}
+.wg-card{position:absolute;opacity:0;filter:drop-shadow(0 4px 5px rgba(0,0,0,.6))}
+.wg-card.on{opacity:1}
+.wg-card.on.broken{opacity:0}
+.wg-card.on.broken.still{opacity:1}
+.wg-half{position:absolute;inset:0;transform-origin:50% 100%}
+.wg-card-art{position:absolute;display:block;max-width:none;aspect-ratio:1;height:auto}
+.wg-words{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.35em;font:700 max(12px,calc(var(--w) * .0128))/1.15 var(--serif);color:#3a230c;text-align:center}
+.wg-line{white-space:nowrap}
+.wg-seal{position:absolute;aspect-ratio:1;translate:-50% -50%;opacity:0;background-size:cover;background-position:50% 50%;clip-path:circle(50%)}
+.wg-seal.on{opacity:1}
+.wg-tag{top:6.5%}
+@media (max-width:1023px),(orientation:portrait){.ht-tag,.rs-tag,.wg-tag{left:calc(var(--cx) * 100%)}.rs-tag{white-space:normal;word-break:keep-all;width:max-content;max-width:min(250px,70vw);text-align:center;border-radius:18px}.ht-band-text{left:var(--gx);translate:-50% -50%;font-size:calc(var(--w) * .02)}}
+/* 6장 「서랍」(drawer-seep.js): 어둠이 스민 서랍 그림을 닫힌 서랍 그림 위에 겹쳐, 가장자리가 부드러운 가림막(--ds)으로 왼쪽 아래부터 번지게 한다 */
+@property --ds{syntax:'<number>';inherits:true;initial-value:0}
+.ds-seep{position:absolute;inset:0;width:100%;height:100%;display:block}
+.ds-tag{top:7%}
+/* 「금 가는 알」(egg-crack.js): 그림판 크기 칸(.ec-at)째 가로로 굴러 오는 알 둘(성한 알·금 간 알, 판의 알 아래 끝 가운데가 멈출 자리) */
+.ec-at{position:absolute;inset:0}
+.ec-egg{position:absolute;display:block;aspect-ratio:1;max-width:none;filter:drop-shadow(0 8px 8px rgba(0,0,0,.65))}
+.ec-tag{top:7%}
+/* 「1부터 100까지」(pair-rope.js): 집게에 물린 숫자 카드(글은 게임)·카드 위에 다시 얹은 집게 조각·쌍마다 처진 금실(마디)과 '101'·금박 '50 × 101 = 5050' */
+@property --g{syntax:'<number>';inherits:true;initial-value:1}
+.pr-card,.pr-mini{position:absolute;filter:drop-shadow(0 2px 2px rgba(0,0,0,.5))}
+.pr-card-art{position:absolute;display:block;max-width:none}
+.pr-num{position:absolute;left:50%;top:56%;translate:-50% -50%;white-space:nowrap;font:700 calc(var(--w) * .0108)/1 var(--serif);color:#3a230c;letter-spacing:-.02em}
+.pr-peg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.pr-arc{position:absolute;inset:0;opacity:0}
+.pr-arc.on{opacity:1}
+.pr-seg{position:absolute;inset:0;width:100%;height:100%;display:block;transform-origin:0 0;filter:drop-shadow(0 0 2px rgba(255,214,120,.6))}
+.pr-sum{position:absolute;translate:-50% -50%;white-space:nowrap;font:800 max(12px,calc(var(--w) * .0115))/1 var(--serif);color:#ffe6a6;text-shadow:0 0 2px #000,0 1px 3px #000,0 0 4px rgba(20,10,0,.9)}
+.pr-total{position:absolute;translate:-50% -50%;opacity:0;white-space:nowrap;font:900 calc(var(--w) * .036)/1.1 var(--serif);color:transparent;background-size:cover;
+  -webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 0 1px #2a1600) drop-shadow(0 0 1px #2a1600) drop-shadow(0 2px 4px rgba(20,10,0,.9))}
+.pr-total.on{opacity:1}
+.pr-tag{top:7%}
+/* 좁은 화면 전용: 대사가 부르는 쌍(1·100 / 2·99 · 3·98)의 카드 사본 칸 — 카메라(--cx)를 따라 옮겨 늘 화면 위쪽 가운데. 넓은 화면엔 없다 */
+.pr-inset{position:absolute;inset:0;display:none;translate:calc((var(--cx) - .515) * 100%) 0}
+.pr-pair{position:absolute;inset:0;display:none}
+.pr-pair.on{display:block}
+.pr-mini .pr-num{font-size:max(12px,calc(var(--w) * .0145))}
+@media (max-width:1023px),(orientation:portrait){.pr-inset.on{display:block}}
+/* 「봉투의 이름」(envelope-name.js): 봉투·편지 모양으로 자른 밝은 그림, 먹 글씨(겉봉·서명), 금박 띠와 '소피 제르맹' */
+.en-glow{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;filter:brightness(1.55) saturate(1.05) drop-shadow(0 0 6px rgba(255,220,150,.55))}
+.en-glow.on{opacity:1}
+.en-from{position:absolute;translate:-50% -50%;display:flex;flex-direction:column;align-items:center;gap:.2em;opacity:0;white-space:nowrap;
+  font:italic 700 calc(var(--w) * .0105)/1.1 var(--serif);color:#2e1a08;text-shadow:0 0 2px rgba(255,235,190,.8),0 0 4px rgba(255,235,190,.6)}
+.en-from.on{opacity:1}
+.en-from .en-line:last-child{font-size:.85em}
+.en-sign{position:absolute;translate:-50% -50%;opacity:0;white-space:nowrap;font:italic 800 max(12px,calc(var(--w) * .0145))/1 var(--serif);color:#2a1504;text-shadow:0 0 2px #f3dfb0,0 0 5px #f3dfb0,0 0 8px rgba(243,223,176,.8)}
+.en-sign.on{opacity:1}
+.en-gold{position:absolute;opacity:0;filter:drop-shadow(0 0 5px rgba(255,214,120,.75))}
+.en-gold.on{opacity:1}
+.en-leaf{position:absolute;inset:0;width:100%;height:100%;display:block}
+.en-name{position:absolute;translate:-50% -50%;white-space:nowrap;font:800 max(12px,calc(var(--w) * .0155))/1 var(--serif);color:#3a1606;text-shadow:0 0 2px #fff0c4,0 0 4px rgba(255,240,196,.95),0 0 7px rgba(255,236,170,.8)}
+.en-tag{top:7%}
+@media (max-width:1023px),(orientation:portrait){.ds-tag,.ec-tag,.pr-tag,.en-tag{left:calc(var(--cx) * 100%)}}
+/* 7장 공통: 그린 화살(fx-arrow) 상자 — 상자 = 살대 축 방향(꼬리 왼쪽 끝 → 촉 오른쪽 가운데), 판은 가운데 기준으로 돌려 눕힌다(near-target.js arrowPiece) */
+.ar-box{position:absolute;filter:drop-shadow(0 3px 3px rgba(0,0,0,.55))}
+.ar-art{position:absolute;display:block;max-width:none}
+/* 7장 이름표 글(모양 없음 — 글 그림자만) */
+.nt-label,.nt-dot,.nt-two,.pt-val,.pt-dist,.bs-tick,.bs-row,.wk-label,.sj-label,.cp-label,.rw-head{position:absolute;white-space:nowrap;opacity:0;pointer-events:none;
+  font:700 max(12px,calc(var(--w) * .0105))/1.15 var(--serif);color:#ffe6a6;text-shadow:0 0 2px #000,0 1px 3px #000,0 0 5px rgba(10,5,0,.95),0 0 8px rgba(10,5,0,.8)}
+/* 「아주 가까이?」(near-target.js) */
+.nt-arrow{opacity:0}
+.nt-arrow.on,.nt-label.on,.nt-two.on{opacity:1}
+.nt-label{translate:-50% -100%}
+.nt-dot{opacity:1;translate:-50% -100%;font-size:max(12px,calc(var(--w) * .013))}
+.nt-dot.two{color:#e9eef2}
+.nt-two{translate:-50% 0;color:#e9eef2}
+.nt-tag{top:7%}
+/* 「약속의 과녁」(promise-target.js): 그림 사본을 1 둘레로 10배씩 2D 확대, 금박 원은 그대로 */
+.pt-zoom{position:absolute;inset:0;overflow:hidden}
+.pt-pic{position:absolute;inset:0;width:100%;height:100%;display:block}
+.pt-ring{position:absolute;aspect-ratio:1;display:block;opacity:0;max-width:none;filter:drop-shadow(0 0 2px #2a1600) drop-shadow(0 0 6px rgba(255,214,120,.8))}
+.pt-ring.on{opacity:1}
+.pt-arrow{transform-origin:100% 50%}
+.pt-arrow.out,.pt-val.out{opacity:0}
+.pt-arrow.lit .ar-art{filter:sepia(.5) saturate(1.8) brightness(1.3) drop-shadow(0 0 2px #fffbe6) drop-shadow(0 0 6px rgba(255,252,225,.95))}
+.pt-val{opacity:1;translate:-50% -50%}
+.pt-dist{translate:0 -50%;font-size:max(12px,calc(var(--w) * .013))}
+.pt-dist.on{opacity:1}
+.pt-sum{top:66%;white-space:normal;word-break:keep-all;text-align:center;width:max-content;max-width:60%}
+.pt-tag{top:7%}
+/* 「깜빡이는 합」(blink-sum.js): 막대 위 숫자 카드 둘(번갈아 깜빡 — 정지 그림은 둘 다 옅게), 금박 원, 눈금·원 이름표 */
+.bs-card{position:absolute;filter:drop-shadow(0 2px 3px rgba(0,0,0,.6))}
+.bs-card-art{position:absolute;display:block;max-width:none}
+.bs-num{position:absolute;left:50%;top:56%;translate:-50% -50%;font:800 max(10px,calc(var(--w) * .016))/1 var(--serif);color:#3a230c}
+.still .bs-card{opacity:.55}
+.bs-ring{position:absolute;aspect-ratio:1;display:block;opacity:0;max-width:none;filter:drop-shadow(0 0 2px #2a1600) drop-shadow(0 0 5px rgba(255,214,120,.85))}
+.bs-ring.on{opacity:1}
+.bs-tick{opacity:1;translate:-50% -50%}
+.bs-row{translate:-50% -50%}
+.bs-row.on{opacity:1}
+.bs-tag{top:7%}
+@media (max-width:1023px),(orientation:portrait){.nt-tag,.pt-tag,.pt-sum,.bs-tag{left:calc(var(--cx) * 100%)}.pt-sum{max-width:min(320px,88vw)}.nt-tag,.pt-tag,.bs-tag{white-space:normal;word-break:keep-all;width:max-content;max-width:min(300px,calc(100vw - 128px));text-align:center;border-radius:18px}}
+/* 7장 「물결 겹치기」(wave-stack.js)·「코시의 빈틈」(sum-jump.js): 보기 칸 = 그림의 톱니 칸을 같은 그림째 잘라 담은 상자(넓은 화면 --t-wide, 좁은 화면 --t-narrow로 옮기고 줄임).
+   칸 안 .wv-in은 그림 크기 판 — 물결 조각(좌표틀에 맞춘 2D translate·scale)과 금박 점이 그림 px 그대로 놓인다. 덮개(.wv-patch)는 그림 속 큰 분필 톱니를 옆 칠판 결로 덮는다. */
+.wv-view{position:absolute;overflow:hidden;transform:var(--t-wide,none)}
+.wv-in{position:absolute}
+.wv-pic{position:absolute;inset:0;width:100%;height:100%;display:block;max-width:none}
+.wv-wave{position:absolute;left:0;top:0;width:100%;height:100%;display:block;max-width:none;transform-origin:0 0;opacity:0;filter:drop-shadow(0 0 3px rgba(40,18,0,.7))}
+.wv-wave.on{opacity:1}
+.wv-patch,.wv-tail{position:absolute;inset:0;opacity:0;background-size:var(--w) var(--h);background-repeat:no-repeat}
+.wv-tail{opacity:1}
+.ev-sum-jump .wv-patch{opacity:1} /* 넓은 화면도 칸을 올리므로 그림판 위 큰 분필을 늘 덮는다 */
+.wk-label,.sj-label{left:var(--x-wide);top:var(--y-wide)}
+.wk-label.on,.sj-label.on{opacity:1}
+.wk-wave,.sj-each{translate:-50% -50%}
+.wk-brk,.sj-jump{translate:0 -50%}
+.wk-bump{translate:-100% -50%}
+.wk-row-label{translate:0 -100%}
+.wk-row,.wk-row-label,.wk-row-bump{opacity:0}
+.wk-row.on,.wk-row-label.on,.wk-row-bump.on{opacity:1}
+.ev-wave-stack:not(.still) :is(.wk-row,.wk-row-label,.wk-row-bump){display:none}
+.ev-wave-stack.still :is(.wk-live,.wk-wave,.wk-brk,.wk-bump:not(.wk-row-bump)){display:none}
+.ev-wave-stack.still.rows .wv-patch{opacity:1}
+.wk-row{filter:drop-shadow(0 2px 6px rgba(0,0,0,.6))}
+.sj-dot{position:absolute;opacity:0;filter:drop-shadow(0 0 3px #fff3c4) drop-shadow(0 0 9px rgba(255,214,120,.95))}
+.sj-dot.on{opacity:1}
+.sj-leaf{position:absolute;inset:0;background-size:900%;background-position:40% 35%;clip-path:circle(50%)}
+.wk-tag,.sj-tag,.cp-tag,.rw-tag{top:7%}
+/* 7장 「떨리는 판」(chladni-plate.js): 판 칸 = 판 둘레 상자를 판 모양(clip-path 사다리꼴)으로 자른 것 — 같은 그림과 2D 아핀으로 얹은 모래 무늬 */
+.cp-box{position:absolute;transform:var(--t-wide,none)}
+.cp-in{position:absolute}
+.cp-pic,.cp-grain{position:absolute;inset:0;width:100%;height:100%;display:block;max-width:none}
+.cp-pic.dim{filter:brightness(.6) saturate(.75)}
+.cp-grain{opacity:0;filter:brightness(1.12) drop-shadow(0 2px 2px rgba(0,0,0,.6))}
+.cp-grain.on{opacity:1}
+.cp-pat{position:absolute;left:0;top:0;width:66.667%;height:100%;display:block;max-width:none;transform-origin:0 0;opacity:0;filter:drop-shadow(0 1px 1px rgba(40,20,0,.55))}
+.cp-pat.on{opacity:1}
+.cp-mini{opacity:0;filter:drop-shadow(0 4px 8px rgba(0,0,0,.7))}
+.cp-mini.on{opacity:1}
+.cp-label{translate:-50% -50%}
+.cp-mini-tag{left:var(--x-wide);top:var(--y-wide)}
+.cp-label.on{opacity:1}
+/* 7장 「줄 바꾸기」(row-swap.js): 숫자 카드(그린 카드 + 게임 글)와 줄 머리 이름표 — 자리는 row-swap.js가 화면 너비마다 놓는다 */
+.rw-row{position:absolute;inset:0;opacity:0}
+.rw-row.on{opacity:1}
+.rw-card{position:absolute;filter:drop-shadow(0 2px 3px rgba(0,0,0,.6))}
+.rw-card-art{position:absolute;display:block;max-width:none}
+.rw-num{position:absolute;left:50%;top:55%;translate:-50% -50%;white-space:nowrap;font:800 max(12px,calc(var(--w) * var(--card) * .3))/1 var(--serif);color:#3a230c}
+.rw-head{translate:0 -50%;text-align:right;font-size:max(13px,calc(var(--w) * .0135));opacity:1}
+@media (max-width:1023px),(orientation:portrait){
+  .wv-view,.cp-box{transform:var(--t-narrow,var(--t-wide,none))}
+  .wv-view{filter:drop-shadow(0 2px 7px rgba(0,0,0,.6))}
+  .wk-label,.sj-label{left:var(--x-narrow,var(--x-wide));top:var(--y-narrow,var(--y-wide))}
+  .ev-wave-stack:not(.still) .wv-patch,.ev-sum-jump .wv-patch{opacity:1}
+  .cp-mini-tag{left:var(--x-narrow);top:var(--y-narrow)}
+  .wk-tag,.sj-tag,.cp-tag,.rw-tag{left:calc(var(--cx) * 100%);white-space:normal;word-break:keep-all;width:max-content;max-width:min(300px,calc(100vw - 128px));text-align:center;border-radius:18px}
+}
+/* 8장 하숙방 셋(line-order.js · two-pouch.js · thread-order.js): 그린 숫자 카드(.h8-card — 그림 + 게임 글), 이름표 글(모양 없음 — 글 그림자만).
+   자리는 각 모듈이 rules/shapes.js에서 셈해 화면 너비마다 놓는다. 금박 표·생각 조각은 금박 그림을 clip-path로 오린 것. */
+.h8-card{position:absolute;opacity:0;filter:drop-shadow(0 2px 3px rgba(0,0,0,.6))}
+.h8-card.on{opacity:1}
+.h8-art{position:absolute;display:block;max-width:none}
+.h8-num{position:absolute;left:50%;top:55%;translate:-50% -50%;white-space:nowrap;font:800 max(12px,calc(var(--w) * var(--card) * .3))/1 var(--serif);color:#3a230c}
+.lo-head,.lo-flow,.lo-first,.pw-zero,.pw-tick,.pw-label,.to-head,.to-flow{position:absolute;white-space:nowrap;opacity:0;pointer-events:none;
+  font:700 max(12px,calc(var(--w) * .0115))/1.15 var(--serif);color:#ffe6a6;text-shadow:0 0 2px #000,0 1px 3px #000,0 0 5px rgba(10,5,0,.95),0 0 8px rgba(10,5,0,.8)}
+.lo-head.on,.lo-flow.on,.lo-first.on,.pw-tick.on,.pw-label.on,.to-head.on,.to-flow.on{opacity:1}
+.lo-head,.to-head{text-align:right;font-size:max(12.5px,calc(var(--w) * .012))}
+.lo-first{translate:-50% -50%;color:#fff3cf}
+.lo-tag,.pw-tag,.to-tag{top:7%}
+/* 「두 주머니」: 주머니 판(정사각 그림), 더미 카드(글 없음), 0·수 글, 금박 표(장대 + 깃발), 넘나드는 카드 */
+.pw-pouch{position:absolute;filter:drop-shadow(0 4px 5px rgba(0,0,0,.55))}
+.pw-pouch img{display:block;width:100%;height:100%}
+.pw-zero{opacity:1;translate:-50% -100%}
+.pw-tick{translate:-50% -50%;color:#fff3cf}
+.ticks-on-cards .pw-tick{z-index:1;color:#3a230c;text-shadow:none;font-weight:800;letter-spacing:-.03em;font-size:max(12px,calc(var(--w) * var(--pile) * .27))}
+.pw-label{translate:-50% -50%}
+.pw-flag{position:absolute;opacity:0;transform-origin:5% 100%}
+.pw-flag.on{opacity:1}
+.pw-flag-shine{position:absolute;inset:0;filter:drop-shadow(0 0 1.5px rgba(70,38,0,.85)) drop-shadow(0 0 6px rgba(255,220,140,.7))}
+.pw-flag-leaf{position:absolute;inset:0;background-size:220%;background-position:30% 40%;filter:brightness(1.1) saturate(1.1)}
+.pw-flag-num{position:absolute;left:52%;top:21%;translate:-50% -50%;white-space:nowrap;font:800 max(12px,calc(var(--w) * .011))/1 var(--serif);color:#3a230c}
+.pw-steer{z-index:1}
+.pw-steer.on{filter:drop-shadow(0 0 3px #fff3c4) drop-shadow(0 2px 3px rgba(0,0,0,.6))}
+/* 「순서 고정」: 밤 하숙방 = 같은 그림 사본을 2D filter로 어둡게, 금실은 줄 길이에 맞춰 잘라 카드 앞으로, 생각 조각은 오린 금박이 빛남 */
+.to-night{position:absolute;inset:0;width:100%;height:100%;display:block;max-width:none;filter:brightness(var(--night,.55)) saturate(.85)}
+.to-thread{position:absolute;overflow:hidden;opacity:0;filter:drop-shadow(0 0 3px rgba(255,214,120,.8))}
+.to-thread-art{position:absolute;display:block;max-width:none}
+.to-thread.on{opacity:1}
+.to-piece{position:absolute;opacity:0;filter:drop-shadow(0 0 1px #5a3600) drop-shadow(0 0 2px #fff3c4) drop-shadow(0 0 6px rgba(255,214,120,.85))}
+.to-piece.on{opacity:1}
+.to-piece-leaf{position:absolute;inset:0;background-size:400%;background-position:60% 35%;filter:brightness(1.2) saturate(1.15)}
+@media (max-width:1023px),(orientation:portrait){
+  .lo-tag,.pw-tag,.to-tag{left:calc(var(--cx) * 100%);white-space:normal;word-break:keep-all;width:max-content;max-width:min(300px,calc(100vw - 128px));text-align:center;border-radius:18px}
+  .lo-head,.to-head{text-align:left}
+  /* 폰: 넷째 카드부터는 화면 가장자리에서 잘리므로 옅게 사라지게(카드 상자의 움직임과 따로 — 그림·글에만) */
+  :is(.ev-line-order,.ev-thread-order) .h8-card.far :is(.h8-art,.h8-num){opacity:var(--fade,1)}
+}
+/* 8장 사건 ②(fine-strips.js · curved-space.js · needle-signal.js · fill-seats.js): 움직이는 것은 그린 조각(띠·공·바늘·학생)과 오린 금박뿐, 글은 그림자만 단 이름표.
+   폰에서 그림판을 줄이는 사건(.art-stage.ev-fit, --need = 화면 폭에 들어야 할 그림 가로 비): 그림판 높이를 줄여 대화 상자 위 빈 곳 가운데에 둔다(2D). */
+@media (max-width:1023px),(orientation:portrait){
+  .stage-event .art-stage.ev-fit{--h:min(max(100cqw * 2 / 3,calc(100cqh - var(--box-space,150px) + 18px)),calc(100cqw / (1.5 * var(--need,1))));
+    top:max(0px,calc((100cqh - var(--box-space,150px) + 18px - var(--h)) / 2))}
+}
+/* 「휘어진 공간」 좁은 화면(폰 틀): 그림판을 키워 칠판 오른쪽 빈자리(그림 가로 need)가 화면 폭에 차게 한다 — 칠판 아래 끝(그림 세로 약 51%)이 대화 상자 위에 들 만큼까지만(2D) */
+@media (max-width:1023px),(orientation:portrait){
+  .stage-event .art-stage.ev-zoom{--h:max(100cqw * 2 / 3,calc(100cqh - var(--box-space,150px) + 18px),min(calc(100cqw / (1.5 * var(--need,1))),calc((100cqh - var(--box-space,150px)) * 1.95)))}
+  .ev-curved-space .cv-tag{top:4.4%}
+  .ev-curved-space .cv-label{font-size:max(12px,calc(var(--w) * .0088))}
+  .ev-curved-space .cv-sum{font-size:max(12px,calc(var(--w) * .0088))}
+  .ev-curved-space .cv-still{font-size:max(12px,calc(var(--w) * .009))}
+}
+.fs-label,.cv-label,.ns-label,.st-label{position:absolute;white-space:nowrap;opacity:0;pointer-events:none;translate:-50% -50%;
+  font:700 max(12px,calc(var(--w) * .0115))/1.15 var(--serif);color:#ffe6a6;text-shadow:0 0 2px #000,0 1px 3px #000,0 0 5px rgba(10,5,0,.95),0 0 8px rgba(10,5,0,.8)}
+:is(.fs-label,.cv-label,.ns-label,.st-label).on{opacity:1}
+.fs-tag,.cv-tag,.ns-tag,.st-tag{top:7%}
+/* 「잘게 자르기」 */
+.fs-strips{position:absolute;inset:0;width:100%;height:100%;display:block;max-width:none;opacity:0;filter:drop-shadow(0 0 2px rgba(30,12,0,.6))}
+.fs-strips.on{opacity:1}
+.fs-curve{position:absolute}
+.fs-live{font-size:max(13px,calc(var(--w) * .013))}
+.fs-third{translate:-100% -50%;font-size:max(14px,calc(var(--w) * .016));color:#fff3cf}
+.fs-dot{position:absolute;opacity:0;filter:drop-shadow(0 0 1px #5a3600) drop-shadow(0 0 5px rgba(255,220,140,.9))}
+.fs-dot.on{opacity:1}
+.fs-patch{position:absolute;inset:0;background-size:var(--w) var(--h);background-repeat:no-repeat}
+.fs-row{opacity:0}
+.fs-row.on{opacity:1}
+.fs-row-strips{position:absolute;inset:0;width:100%;height:100%;display:block;max-width:none}
+.fs-row-label,.fs-total{translate:0 -50%}
+.fs-total.mid{translate:-50% -50%}
+.fs-total{color:#fff3cf;font-size:max(13px,calc(var(--w) * .013))}
+.ev-fine-strips.still :is(.fs-strips,.fs-live,.fs-dot,.fs-third){display:none}
+@media (max-width:1023px),(orientation:portrait){
+  .fs-tag,.cv-tag,.ns-tag,.st-tag{left:calc(var(--cx) * 100%);white-space:normal;word-break:keep-all;width:max-content;max-width:min(300px,calc(100vw - 128px));text-align:center;border-radius:18px}
+}
+/* 「휘어진 공간」: 오린 금박 정삼각형(.cv-tri — 처음부터 보임)과 공 조각. 덮개(.cv-cover)는 좁은 화면에서 그림의 큰 삼각형을 칠판 결로 덮는다 */
+.cv-tri{position:absolute;filter:drop-shadow(0 2px 4px rgba(0,0,0,.6))}
+.cv-tri .sb-leaf{filter:hue-rotate(-3deg) brightness(var(--light,1)) saturate(.95)}
+.cv-cover{position:absolute;display:none;background-size:var(--w) var(--h);background-repeat:no-repeat;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent),linear-gradient(transparent,#000 7%,#000 93%,transparent);
+  mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent),linear-gradient(transparent,#000 7%,#000 93%,transparent);-webkit-mask-composite:source-in;mask-composite:intersect}
+.ev-curved-space.stack .cv-cover{display:block}
+.cv-sphere{position:absolute;opacity:0;filter:drop-shadow(0 6px 8px rgba(0,0,0,.55))}
+.cv-sphere.on{opacity:1}
+.cv-sphere img{display:block;width:100%;height:100%}
+.cv-sum{color:#fff3cf;font-size:max(13px,calc(var(--w) * .013))}
+.cv-still{font-size:max(12.5px,calc(var(--w) * .012))}
+/* 「바늘 신호」: 바늘 조각은 실 위 끝(고리)을 축으로 돈다(2D rotate) */
+.ns-needle{position:absolute;filter:drop-shadow(0 3px 3px rgba(0,0,0,.5))}
+.ns-needle img{display:block;width:100%;height:100%}
+.ns-count{color:#fff3cf;font-size:max(14px,calc(var(--w) * .015))}
+.ns-sum{white-space:normal;word-break:keep-all;width:max-content;max-width:min(330px,calc(100vw - 40px));text-align:center}
+.ns-row,.ns-total,.ns-sum{translate:-100% -50%}
+.ev-needle-signal.mid :is(.ns-row,.ns-total,.ns-sum){translate:-50% -50%}
+.ns-total{color:#fff3cf;white-space:normal;word-break:keep-all;width:max-content;max-width:min(330px,calc(100vw - 40px))}
+.ev-needle-signal.mid .ns-total{text-align:center}
+/* 「빈자리 채우기」: 학생 조각 셋(좌우 뒤집기 · 밝기) */
+.st-kid{position:absolute;opacity:0;filter:drop-shadow(0 4px 4px rgba(0,0,0,.45))}
+.st-kid.on{opacity:1}
+.st-kid img{display:block;width:100%;height:100%;filter:brightness(var(--light,1))}
+.st-body{position:absolute;pointer-events:none}
+.st-count{color:#fff3cf;font-size:max(16px,calc(var(--w) * .02))}
+/* 잘게 자르기: 줄인 칠판 칸(넓은 화면의 움직임 칸 · 정지 그림의 칸 셋)의 가장자리를 아래 칠판 결에 녹인다(띠는 칸 안쪽 3.9%부터라 안 깎인다). 폰의 움직임 칸은 제자리(1배)라 필요 없다 */
+:is(.fs-live-view,.fs-row){-webkit-mask-image:linear-gradient(90deg,transparent,#000 3.8%,#000 96.2%,transparent),linear-gradient(transparent,#000 3.8%,#000 96.2%,transparent);
+  mask-image:linear-gradient(90deg,transparent,#000 3.8%,#000 96.2%,transparent),linear-gradient(transparent,#000 3.8%,#000 96.2%,transparent);-webkit-mask-composite:source-in;mask-composite:intersect}
+@media (max-width:1023px),(orientation:portrait){
+  .fs-patch.fs-wide{display:none}
+  .fs-live-view{-webkit-mask-image:none;mask-image:none;filter:none}
+  .fs-row{filter:none}
+}
+/* ══ 9장 사건 ①(saw-grow.js · lens-zoom.js · tail-bind.js): 셈해서 그린 물결 조각, 그린 확대경, 셈한 모양으로 오린 금박뿐. 글은 그림자만 단 이름표. 자리는 rules/shapes.js에서 셈해 놓는다. */
+.sg-label,.sg-row-label,.tb-label,.tb-row-label{position:absolute;white-space:nowrap;opacity:0;pointer-events:none;translate:-50% -50%;
+  font:700 max(13px,calc(var(--w) * .013))/1.15 var(--serif);color:#ffe6a6;text-shadow:0 0 2px #000,0 1px 3px #000,0 0 5px rgba(10,5,0,.95),0 0 8px rgba(10,5,0,.8)}
+:is(.sg-row-label,.tb-row-label){translate:0 -50%;font-size:max(12.5px,calc(var(--w) * .0125))}
+:is(.sg-row-label,.tb-row-label).mid{translate:-50% -50%}
+:is(.sg-label,.sg-row-label,.tb-label,.tb-row-label).on{opacity:1}
+.sg-total{color:#fff3cf}
+.sg-tag,.lz-tag,.tb-tag{top:7%}
+/* 넓은 화면: 그림판이 화면보다 커(16:9는 위아래가 더 잘림) 7%가 화면 밖이 된다 — 보이는 윗변에서 잰다(움직이는 그림은 ev-drift 확대로 1% 남짓 위로 밀리는 만큼 더) */
+@media (min-width:1024px) and (orientation:landscape){
+  .sg-tag,.lz-tag,.tb-tag{top:calc((var(--h) - 100cqh) / 2 + 21px)}
+  .ev-layer.live>:is(.sg-tag,.lz-tag,.tb-tag){top:calc((var(--h) - 100cqh) / 2 + 20px + var(--h) * .012)}
+}
+/* 「쌓이는 물결」·「고르게 묶기」: 물결 조각(판 1920×1280)과 곡선 상자(빈 상자 — 자리만) */
+:is(.sg-wave,.sg-row-wave,.tb-wave){position:absolute;display:block;max-width:none}
+:is(.sg-span,.tb-span){position:absolute}
+:is(.sg-live,.tb-live){position:absolute;inset:0}
+.sg-wave{opacity:0;filter:drop-shadow(0 0 3px rgba(255,200,90,.35))}
+.sg-wave.on{opacity:1}
+:is(.sg-row,.tb-row){position:absolute;inset:0;opacity:0}
+:is(.sg-row,.tb-row).on{opacity:1}
+/* 「고르게 묶기」: 1 = 금박 띠(어두운 금 — 앞의 곡선이 보이게), 2 = 실(곡선 조각을 가림막으로 쓴 금박 + 둘레 빛), 3 = 더 가늘고 밝은 실(둘레 빛 없음) */
+.tb-bind{position:absolute;opacity:0}
+.tb-bind.on{opacity:1}
+.tb-leaf{inset:auto;-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
+.tb-bind[data-k="1"]{filter:drop-shadow(0 2px 4px rgba(0,0,0,.6))}
+.tb-bind[data-k="1"] .tb-leaf{filter:brightness(.62) saturate(1.05)}
+.tb-bind[data-k="2"]{filter:drop-shadow(0 0 .5px rgba(255,190,50,.45))}
+.tb-bind[data-k="2"] .tb-leaf{filter:brightness(.97) saturate(1.1)}
+.tb-bind[data-k="3"]{filter:none}
+.tb-bind[data-k="3"] .tb-leaf{filter:saturate(.55) sepia(.45) brightness(1.5)}
+/* 셋째: 아래 깔린 곡선 조각은 거두고(정지 그림은 옅게) 실만 — 겹쳐 두꺼워지지 않게 */
+.ev-tail-bind[data-n="3"] .tb-live .tb-wave{opacity:0}
+.tb-row[data-k="3"] .tb-wave{opacity:.5} /* 작은 줄은 선이 1px보다 가늘어 조금 남긴다 */
+/* 「확대경」: 창(원으로 오림) 안 바닥 = 같은 종이를 크게 잘라 어둡게, 그 위 금박 원판·톱니 조각. 확대경 그림은 창 위 */
+.lz-live{position:absolute;inset:0;opacity:0}
+.lz-live.on{opacity:1}
+.lz-win{position:absolute;overflow:hidden;clip-path:circle(50%)}
+.lz-paper{position:absolute;inset:0;background-size:520%;background-position:62% 48%;filter:brightness(.34) saturate(1.5)}
+.lz-piece{position:absolute;inset:0;opacity:0}
+.lz-piece.on{opacity:1}
+.lz-saw{position:absolute;display:block;max-width:none}
+.lz-lens{position:absolute;filter:drop-shadow(0 8px 10px rgba(30,15,0,.5))}
+.lz-lens img{display:block;width:100%;height:100%}
+.lz-hoop{position:absolute}
+.lz-ring{position:absolute;overflow:hidden;clip-path:circle(49.4%);opacity:0}
+.lz-ring img{position:absolute;display:block;max-width:none}
+.lz-mend{position:absolute;background-size:100% 100%;background-repeat:no-repeat;scale:-1 1;transform-origin:var(--hx) var(--hy);
+  --cut:conic-gradient(from 90deg at var(--hx) var(--hy),transparent 80deg,#000 94deg,#000 150deg,transparent 168deg);-webkit-mask-image:var(--cut);mask-image:var(--cut)}
+/* 정지 그림의 작은 창: 톱니의 선이 1px보다 가늘어져 흐리므로 더 밝게, 둘레를 조금 두껍게 */
+.ev-lens-zoom.still .lz-saw{filter:hue-rotate(-8deg) brightness(1.28) drop-shadow(0 0 .7px #ffc848)}
+.ev-lens-zoom.still .lz-win{opacity:0}
+.ev-lens-zoom.still :is(.lz-win,.lz-ring).on{opacity:1}
+/* 밝은 종이 위 이름표: 먹빛 글 */
+.lz-label,.lz-still{position:absolute;white-space:nowrap;opacity:0;pointer-events:none;translate:-50% -50%;text-align:center;word-break:keep-all;
+  font:800 max(13px,calc(var(--w) * .0125))/1.2 var(--serif);color:#2a1706;text-shadow:0 0 3px #f4e2b4,0 0 6px #f4e2b4,0 0 9px rgba(244,226,180,.8)}
+:is(.lz-label,.lz-still).on{opacity:1}
+.lz-still{font-size:max(12.5px,calc(var(--w) * .0115))}
+.lz-still.side{translate:0 -50%;white-space:normal;text-align:left;width:max-content;max-width:150px}
+@media (max-width:1023px),(orientation:portrait){
+  .sg-tag,.lz-tag,.tb-tag{left:calc(var(--cx) * 100%);white-space:normal;word-break:keep-all;width:max-content;max-width:min(300px,calc(100vw - 128px));text-align:center;border-radius:18px}
+  .lz-label{white-space:normal;width:max-content;max-width:150px}
+}
+/* ══ 9장 사건 ②(band-narrow.js · edge-clear.js · line-cut.js): 셈한 모양·자리로 오린 금박, 그린 액자에 얹은 초상, 그린 자 위의 금실과 칼뿐. 자리는 rules/shapes.js에서 셈해 놓는다. */
+.bdn-label,.bdn-row-label,.lnc-label,.lnc-half-label{position:absolute;white-space:nowrap;opacity:0;pointer-events:none;translate:-50% -50%;
+  font:700 max(13px,calc(var(--w) * .013))/1.2 var(--serif);color:#ffe6a6;text-shadow:0 0 2px #000,0 1px 3px #000,0 0 5px rgba(10,5,0,.95),0 0 8px rgba(10,5,0,.8)}
+:is(.bdn-label,.bdn-row-label,.lnc-label,.lnc-half-label).on{opacity:1}
+.bdn-row-label{translate:0 -50%;font-size:max(12.5px,calc(var(--w) * .0125))}
+.bdn-row-label.mid{translate:-50% -50%}
+.bdn-del{color:#e4e6ea}
+.bdn-tag{top:7%}
+/* 「좁아지는 폭」: 창(테두리 없는 상자 — 넘치는 것만 자르고 네 가는 녹인다) 안에 곡선(옅은 온 곡선 + 폭 안만 또렷한 곡선)·위아래 금박 띠·양옆 은빛 띠 */
+.bdn-win{position:absolute;overflow:hidden;--fx:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent);--fy:linear-gradient(transparent,#000 5%,#000 95%,transparent);
+  -webkit-mask-image:var(--fx),var(--fy);mask-image:var(--fx),var(--fy);-webkit-mask-composite:source-in;mask-composite:intersect}
+.bdn-view{position:absolute;inset:0;opacity:0;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)} /* 확대할 때 작은 창의 양 끝이 곧게 잘려 보이지 않게 */
+.bdn-view.on{opacity:1}
+.bdn-view>*{position:absolute}
+.bdn-curve,.bdn-core,.bdn-core>*{inset:0}
+.bdn-core{opacity:0}
+.bdn-core>*{position:absolute}
+.bdn-curve{filter:brightness(1.06) saturate(.95)}
+.bdn-view.band .bdn-curve{filter:brightness(.72) saturate(.9)}
+.bdn-view.band .bdn-core{opacity:1}
+.bdn-core>.sb-leaf{filter:brightness(1.18) saturate(.92)}
+.bdn-strip,.bdn-wall{opacity:0}
+.bdn-view.band .bdn-strip{opacity:.62}
+.bdn-view.band .bdn-wall{opacity:.9}
+.bdn-strip>.sb-leaf,.bdn-wall>.sb-leaf{inset:0;position:absolute}
+.bdn-strip>.sb-leaf{filter:brightness(.86) saturate(.95)}
+.bdn-wall>.sb-leaf{background-size:cover;filter:saturate(.06) brightness(.92)}
+.bdn-row{position:absolute;inset:0;opacity:0}
+.bdn-row.on{opacity:1}
+/* 「또렷해지는 초상」: 그린 액자의 안쪽 타원으로 오린 초상. 테두리 빛은 같은 그림을 금테 모양으로 오려 밝게 한 사본(초상 아래) */
+.edc-rim{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;filter:brightness(1.3) saturate(1)}
+.edc-rim.on{opacity:1}
+.edc-cell{position:absolute;overflow:hidden;clip-path:ellipse(50% 50%)}
+.edc-face{position:absolute;display:block;max-width:none;width:138%;left:-19%;top:-9%;filter:blur(3px) brightness(.5)}
+.edc-cell.on .edc-face{filter:blur(0px) brightness(1.06)}
+.edc-cell.dark .edc-face{filter:blur(0px) brightness(.35)}
+/* 넓은 화면: 세로로 넓은 그림(액자 열하나)이 대화 상자 위에 다 들게 그림판을 맞춘다(--y0~--y1 = 보여야 할 그림 세로). 줄어든 만큼 생기는 가장자리는 흐린 채움 속으로 녹인다 */
+@media (min-width:1024px) and (orientation:landscape){
+  .stage-event .art-stage.ev-fit-wide{--room:calc(100cqh - var(--box-space,150px) - 28px);--span:calc(var(--y1) - var(--y0));
+    --h:min(calc(max(100cqw,150cqh) * 2 / 3),calc(var(--room) / var(--span)));--w:calc(var(--h) * 1.5);left:calc((100cqw - var(--w)) / 2);top:calc(14px + (var(--room) - var(--h) * var(--span)) / 2 - var(--h) * var(--y0));
+    --edge:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent);-webkit-mask-image:var(--edge);mask-image:var(--edge)}
+}
+@media (max-width:1023px),(orientation:portrait){
+  .stage-event .art-stage.ev-fit.ev-fit-wide{--edge:linear-gradient(transparent,#000 9%,#000 91%,transparent);-webkit-mask-image:var(--edge);mask-image:var(--edge)} /* 폰: 줄인 그림판의 위아래 */
+}
+@media (min-width:1024px) and (orientation:landscape){
+  .stage-event .backdrop:has(>.art-stage.ev-fit-wide) .art-fill{filter:blur(28px) saturate(.7) brightness(.3)} /* 줄어든 그림판 옆의 채움은 어둡게 — 창의 밝은 빛이 기둥처럼 보이지 않게 */
+}
+@media (min-width:1024px) and (orientation:landscape) and (prefers-reduced-motion:no-preference){
+  .stage-event .art-stage.ev-fit-wide{transition:width .6s ease,height .6s ease,left .6s ease,top .6s ease} /* 대화 상자가 바뀌거나, 앞서 떠 있던 그림이 줄어들 때 튀지 않게 */
+  .stage-event .art-stage.ev-fit-wide.ev-calm{transition:none}
+}
+/* 9장 금실: 초상 둘레의 청록 바탕이 금빛 메달과 섞여 연둣빛이 되지 않게 조금 더 갈색으로 */
+.ev-thread[data-art="ev-thread-berlin"] .tj-face{filter:brightness(.82) sepia(.85) saturate(1.15) hue-rotate(-8deg) brightness(1.2)}
+/* 9장 ded-stone 무대(사건 그림이 닫힌 뒤의 서재): 폰에서 위아래 흐린 채움에 자의 나무빛이 밝은 기둥으로 선다 — 이 그림의 장소 무대에서만 어둡게 */
+@media (max-width:1023px),(orientation:portrait){
+  .pano-box .backdrop[data-art="ev-cut-line"]>.art-fill{filter:blur(28px) saturate(.7) brightness(.3)}
+}
+/* 「한 칼에 자른 선」: 자(그린 자 그대로 — 양옆은 그 자를 잘라 낸 세로 사본) 위의 금실과 칼, 금박 점 */
+.lnc-col{position:absolute}
+.lnc-col>*{position:absolute}
+.lnc-wood,.lnc-shade{background-repeat:no-repeat}
+.lnc-wood{filter:drop-shadow(7px 5px 6px rgba(0,0,0,.55))}
+.lnc-shade{filter:brightness(.5) saturate(.95)}
+.lnc-rope{inset:0;filter:saturate(.92)}
+.lnc-rope img{position:absolute;display:block;max-width:none;transform:rotate(-90deg)}
+.lnc-dot,.lnc-half{translate:-50% -50%;opacity:0;filter:drop-shadow(0 0 1px #3a2200) drop-shadow(0 1px 2px rgba(0,0,0,.8))}
+:is(.lnc-dot,.lnc-half).on{opacity:1}
+.lnc-dot>*,.lnc-half>*{position:absolute;inset:0;filter:sepia(.18) brightness(1.2) saturate(.95)}
+.lnc-gap{translate:0 -50%}
+.lnc-knife{position:absolute;display:block;max-width:none;opacity:0;filter:drop-shadow(0 6px 5px rgba(0,0,0,.5))}
+.lnc-knife.on{opacity:1}
+.lnc-tip{position:absolute}
+.lnc-label{translate:0 -50%}
+.lnc-label.under{translate:-50% 0;white-space:normal;word-break:keep-all;text-align:center;width:max-content;max-width:90px;font-size:12px;color:#fff0c4}
+.lnc-half-label{translate:-100% -50%;font-size:max(12px,calc(var(--w) * .0105))}
+.ev-line-cut.still .lnc-label:not(.under){white-space:normal;word-break:keep-all;width:max-content;max-width:calc(var(--w) * .145)}
+@media (max-width:1023px),(orientation:portrait){
+  .bdn-tag{left:calc(var(--cx) * 100%);white-space:normal;word-break:keep-all;width:max-content;max-width:min(300px,calc(100vw - 128px));text-align:center;border-radius:18px}
+  .lnc-label:not(.under){white-space:normal;word-break:keep-all;width:max-content;max-width:132px}
+}
+@media (min-width:1024px) and (orientation:landscape){
+  .bdn-tag{top:calc((var(--h) - 100cqh) / 2 + 21px)}
+  .ev-layer.live>.bdn-tag{top:calc((var(--h) - 100cqh) / 2 + 20px + var(--h) * .012)}
+}
+/* ══ 9장 사건 ③(two-rooms.js · night-lamps.js): 그린 쪽지와 등불, 같은 그림의 사본에 2D filter만. 글은 그림자만 단 이름표. 자리는 rules/shapes.js에서 셈해 놓는다. */
+.tr-label,.nl-label{position:absolute;white-space:nowrap;opacity:0;pointer-events:none;translate:-50% -50%;
+  font:700 max(13px,calc(var(--w) * .014))/1.2 var(--serif);color:#ffe6a6;text-shadow:0 0 2px #000,0 1px 3px #000,0 0 5px rgba(10,5,0,.95),0 0 8px rgba(10,5,0,.8)}
+:is(.tr-label,.nl-label).on{opacity:1}
+.nl-label{color:#ecd59c}
+.nl-label[data-k="3"]{color:#fffaea} /* 모두 — 세 줄 가운데 가장 밝게 */
+/* 이 두 그림에서만: 위아래 그늘막을 옅게(강의실 뒷줄 쪽지·서재 쪽지·아래 이름표가 그늘에 묻히지 않게). 닫히는 중에도 그대로라 튀지 않는다 */
+.stage-event[data-art="ev-two-rooms"] .backdrop::after{background:linear-gradient(rgba(10,7,4,.22) 0,transparent 5%,transparent 82%,var(--scrim) 100%)}
+.talk-screen.ev-on:has(.stage-event:is([data-art="ev-two-rooms"],[data-art="ev-country-night"]):not(.off))>.veil{opacity:.1}
+/* 넓은 화면: 줄어든 그림판의 아래 끝이 대화 상자 옆에 곧은 금으로 비치지 않게 아래도 녹인다 */
+@media (min-width:1024px) and (orientation:landscape){
+  .stage-event[data-art="ev-two-rooms"] .art-stage.ev-fit-wide{--low:linear-gradient(#000 87%,transparent);-webkit-mask-image:var(--edge),var(--low);mask-image:var(--edge),var(--low);-webkit-mask-composite:source-in;mask-composite:intersect}
+}
+/* 「같은 강의, 두 방」: 상자 = 눕힌 쪽지의 칠해진 범위. 종이 밑의 그늘은 조각 그림의 모양을 따라 책상에 붙는다 */
+.tr-slip,.tr-gap{position:absolute;opacity:0}
+:is(.tr-slip,.tr-gap).on{opacity:1}
+.tr-art{position:absolute;display:block;max-width:none}
+.tr-slip{filter:drop-shadow(0 1px 1px rgba(20,8,0,.75)) drop-shadow(0 4px 5px rgba(12,5,0,.6))}
+/* 종이빛: 먼저 낮추고 데운 뒤 다시 밝힌다 — 빨강이 255에서 잘리면 초록·파랑만 올라 민트빛이 된다(빛나는 쪽지의 모자란 빛은 따뜻한 둘레 빛으로) */
+.tr-slip .tr-art{filter:brightness(.5) sepia(.8) saturate(1.45) hue-rotate(-7deg) brightness(1.34)}
+.tr-slip.lit .tr-art{filter:brightness(.5) sepia(.9) saturate(1.6) hue-rotate(-9deg) brightness(1.58)}
+.tr-slip.lit{filter:drop-shadow(0 1px 1px rgba(20,8,0,.75)) drop-shadow(0 0 6px rgba(255,186,84,.85)) drop-shadow(0 0 14px rgba(255,160,50,.5))}
+.tr-slip.new .tr-art{filter:brightness(.5) sepia(1) saturate(2.15) hue-rotate(-7deg) brightness(1.38)}
+.tr-slip.askew{rotate:3.5deg}
+.tr-gap .tr-art{filter:brightness(0) blur(2px);opacity:.34}
+/* 「꺼지지 않는 등불」: 등불빛(같은 그림을 따뜻하고 밝게 한 사본 — 불꽃 둘레만 부드럽게), 유리 네 칸(같은 그림을 유리 모양으로 오린 사본), 등불(꺼진 것 위에 켜진 것) */
+.nl-glow,.nl-pane{position:absolute;inset:0;width:100%;height:100%;display:block;max-width:none}
+.nl-glow{opacity:0;filter:sepia(1) saturate(1.8) hue-rotate(-8deg) brightness(1.6);
+  --lamp:radial-gradient(ellipse 30% 46% at var(--fx) var(--fy),#000,rgba(0,0,0,.72) 28%,rgba(0,0,0,.3) 60%,transparent);-webkit-mask-image:var(--lamp);mask-image:var(--lamp)}
+.nl-glow.on{opacity:.7}
+.nl-glow.on.more{opacity:1}
+.nl-pane{filter:sepia(0) hue-rotate(0deg) saturate(1) brightness(1)}
+.nl-pane.season{filter:sepia(0) hue-rotate(0deg) saturate(.36) brightness(1.75)} /* 눈 온 밤: 차고 옅은 잿푸른 빛, 별은 남는다 */
+.nl-win{position:absolute}
+.nl-lamp{position:absolute;filter:drop-shadow(0 2px 2px rgba(0,0,0,.7))}
+.nl-lamp img{position:absolute;display:block;max-width:none}
+.nl-lamp-off{filter:brightness(.18) saturate(.4)}
+.nl-lamp-on{opacity:0;filter:brightness(.84) saturate(.95)}
+.nl-lamp-on.on{opacity:1}
+.nl-lamp-on.more{filter:brightness(1.12) saturate(1)}
+/* ══ 10장 사건 ①(chair-pair.js · even-pair.js · memory-frames.js · diagonal.js): 그린 의자·손님·수 카드·펜 조각, 그린 금실을 늘인 띠, 칸 모양으로 오린 금박, 그린 액자에 얹은 초상뿐.
+   글(이름표·카드의 수·장부 숫자)은 게임이 얹고 그림자만 단다. 자리는 rules/shapes.js에서 셈해 놓는다. */
+.p10-art{position:absolute;display:block;max-width:none}
+.chp-chair,.chp-guest,.chp-thread,.ep-card,.ep-thread,.dg-leaf{position:absolute;opacity:0}
+:is(.chp-chair,.chp-guest,.chp-thread,.ep-card,.ep-thread,.dg-leaf).on{opacity:1}
+.chp-thread,.ep-thread{background-repeat:no-repeat;z-index:1}
+.chp-chair{filter:brightness(.9) drop-shadow(0 6px 5px rgba(10,4,0,.6))}
+/* 빈 의자: 같은 조각을 밝히고 따뜻한 둘레 빛 */
+.chp-chair.lit{filter:brightness(1.3) sepia(.25) drop-shadow(0 0 7px rgba(255,196,96,.95)) drop-shadow(0 0 18px rgba(255,160,50,.6))}
+.chp-guest{filter:drop-shadow(0 4px 4px rgba(0,0,0,.5))}
+.chp-label,.ep-label{position:absolute;z-index:3000;white-space:nowrap;opacity:0;pointer-events:none;translate:-50% -50%;text-align:center;word-break:keep-all;
+  font:700 max(13px,calc(var(--w) * .014))/1.2 var(--serif);color:#ffe6a6;text-shadow:0 0 2px #000,0 1px 3px #000,0 0 5px rgba(10,5,0,.95),0 0 8px rgba(10,5,0,.8)}
+:is(.chp-label,.ep-label).on{opacity:1}
+/* 수 카드: 그린 카드 위의 먹빛 수 */
+.ep-card{filter:drop-shadow(0 3px 3px rgba(0,0,0,.55))}
+.ep-card.lit{filter:brightness(1.12) drop-shadow(0 0 6px rgba(255,196,96,.95)) drop-shadow(0 0 14px rgba(255,160,50,.55))}
+.ep-num{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:800 max(13px,calc(var(--w) * .017))/1 var(--serif);color:#2a1706}
+/* 「들고 온 생각들」: 그린 액자의 안쪽 타원으로 오린 초상. 테두리 빛은 같은 그림을 금테 모양으로 오려 밝게 한 사본(초상 아래) — 9장 edge-clear와 같은 길 */
+.mf-rim{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;filter:brightness(1.3) saturate(1)}
+.mf-rim.on{opacity:1}
+.mf-cell{position:absolute;overflow:hidden;clip-path:ellipse(50% 50%)}
+.mf-face{position:absolute;display:block;max-width:none;width:138%;left:-19%;top:-9%;filter:brightness(.55) saturate(.8)}
+.mf-cell.on .mf-face{filter:brightness(1.06) saturate(1)}
+.mf-cell.dark .mf-face{filter:brightness(.3) saturate(.6)}
+/* 「대각선」: 장부 칸의 먹빛 숫자, 줄 번호는 표 왼쪽 위에 작게, 새 수는 붉은 먹. 금박은 칸 모양(clip-path) */
+.dg-digit,.dg-no,.dg-label{position:absolute;opacity:0;pointer-events:none;translate:-50% -50%;white-space:nowrap}
+:is(.dg-digit,.dg-no,.dg-label).on{opacity:1}
+.dg-digit{font:700 max(13px,calc(var(--w) * .019))/1 var(--serif);color:#2a1706;text-shadow:0 0 2px rgba(244,226,180,.85)}
+.dg-digit.new{color:#6e1f0e}
+.dg-no{translate:-100% 0;font:700 max(12px,calc(var(--w) * .0095))/1 var(--serif);color:#5b3a1a}
+.dg-leaf>.sb-leaf{filter:brightness(1.05) saturate(.95);opacity:.92}
+.dg-pen{position:absolute;display:block;max-width:none;opacity:0;filter:drop-shadow(0 5px 4px rgba(0,0,0,.5))}
+.dg-pen.on{opacity:1}
+.dg-label{text-align:center;word-break:keep-all;font:800 max(13px,calc(var(--w) * .0125))/1.2 var(--serif);color:#2a1706;text-shadow:0 0 3px #f4e2b4,0 0 6px #f4e2b4,0 0 9px rgba(244,226,180,.8)}
+@media (max-width:1023px),(orientation:portrait){
+  .chp-label,.ep-label,.dg-label{white-space:normal;width:max-content;max-width:min(260px,calc(100vw - 100px))}
+}
+/* ══ 10장 사건 ②(line-square.js · empty-chair.js · all-threads.js · point-length.js): 그린 점·초대장·이름 카드·답장 조각, 그림을 오려 옮긴 편지·빈 쪽·자 사본,
+   그린 금실을 늘인 띠, 셈한 모양으로 오린 금박, 그린 액자에 얹은 초상뿐. 글(이름표·카드의 이름)은 게임이 얹고 그림자만 단다. 자리는 rules/shapes.js에서 셈해 놓는다. */
+.lsq-letter,.lsq-line,.lsq-square,.lsq-dot,.lsq-lone,.lsq-pair,.lsq-dense,.ech-card,.ech-invite,.ech-reply,.ath-thread,.ath-cell,.ath-page,.plg-wood,.plg-dot,.plg-cover{position:absolute;opacity:0}
+:is(.lsq-letter,.lsq-line,.lsq-square,.lsq-dot,.lsq-lone,.lsq-pair,.lsq-dense,.ech-card,.ech-reply,.ath-thread,.ath-cell,.ath-page,.plg-wood,.plg-dot,.plg-cover).on{opacity:1}
+.lsq-line,.lsq-pair,.lsq-dense,.ath-thread{background-repeat:no-repeat;z-index:2}
+.lsq-letter,.plg-wood{background-repeat:no-repeat}
+/* 「선과 정사각형」: 편지는 묶음에서 오린 손글씨 조각(조금 그림자), 정사각형은 옅은 금박 판 + 금박 테두리, 짝 없는 점은 붉게 데운다 */
+.lsq-letter{filter:brightness(1.12) drop-shadow(0 3px 3px rgba(40,20,0,.5))}
+.lsq-square .lsq-fill{opacity:.2}
+.lsq-square .lsq-rim{filter:brightness(1.05) saturate(1.1)}
+.lsq-dot,.lsq-lone,.plg-dot{z-index:4}
+.lsq-dense{opacity:0}
+.lsq-dense.on{opacity:1}
+.lsq-lone{filter:hue-rotate(-28deg) saturate(1.6) brightness(1.1)}
+.lsq-label,.ech-label,.plg-label{position:absolute;z-index:3000;white-space:nowrap;opacity:0;pointer-events:none;translate:-50% -50%;text-align:center;word-break:keep-all}
+:is(.lsq-label,.ech-label,.plg-label).on{opacity:1}
+.lsq-label{font:800 max(13px,calc(var(--w) * .0125))/1.2 var(--serif);color:#2a1706;text-shadow:0 0 3px #f4e2b4,0 0 6px #f4e2b4,0 0 9px rgba(244,226,180,.8)}
+/* 「빈 의자 하나」: 의자 위 이름 카드(크로네커의 카드만 이름이 있다), 등받이에 기댄 검은 테 답장 */
+.ech-card,.ech-invite,.ech-reply{filter:drop-shadow(0 4px 4px rgba(10,4,0,.55))}
+.ech-name{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding-top:6%;font:800 max(12px,calc(var(--w) * .0095))/1 var(--serif);color:#2a1706}
+.ech-label,.plg-label{font:700 max(13px,calc(var(--w) * .014))/1.2 var(--serif);color:#ffe6a6;text-shadow:0 0 2px #000,0 1px 3px #000,0 0 5px rgba(10,5,0,.95),0 0 8px rgba(10,5,0,.8)}
+/* 「모두 빛나는 지도」: 그린 액자의 안쪽 타원으로 오린 초상, 빈 쪽은 같은 그림을 쪽 모양으로 오려 은은히 밝힌 사본 */
+.ath-thread{filter:brightness(1.15) saturate(1.05)}
+.ath-cell{overflow:hidden;clip-path:ellipse(50% 50%)}
+.ath-face{position:absolute;display:block;max-width:none;width:138%;left:-19%;top:-9%;filter:brightness(1.08) saturate(1.02)}
+.ath-page{filter:brightness(1.22) saturate(.9)}
+/* 「점들의 길이」: 자 사본은 그린 자 그대로, 덮개는 점 위의 금박(점이 비쳐 보이게 조금 옅게) */
+.plg-cover{z-index:5}
+.plg-cover>.sb-leaf{opacity:.82}
+@media (max-width:1023px),(orientation:portrait){
+  .lsq-label,.ech-label{white-space:normal;width:max-content;max-width:min(260px,calc(100vw - 100px))}
+  .plg-label{font-size:12px}
+  .ev-point-length.live .plg-label{font-size:max(13px,calc(var(--w) * .014));white-space:normal;width:max-content;max-width:min(260px,calc(100vw - 100px))}
+}
+
+/* ═══ 끝 화면(ui/ending.js — 대본 10-할레 '끝 화면'): 모두 빛나는 지도 그림 + 아래(넓은 화면은 오른쪽) 글 카드 ═══ */
+.stage.ending{display:flex;flex-direction:column;background:var(--art-bg);outline:none}
+.end-area{position:relative;flex:1;min-height:0}
+/* 그림 전체가 들게(contain): 액자 열하나와 빈 쪽이 늘 화면 안 */
+.end-art .art-stage{--w:min(100cqw,150cqh);left:calc((100cqw - var(--w)) / 2);top:calc((100cqh - var(--h)) / 2)}
+.end-art::after{background:linear-gradient(transparent 70%,var(--scrim) 100%)}
+.end-thread{position:absolute;background-repeat:no-repeat;z-index:2;filter:brightness(1.2) saturate(1.05)}
+.end-face{position:absolute;z-index:3}
+.end-oval{position:absolute;inset:0;overflow:hidden;clip-path:ellipse(50% 50%)}
+.end-oval>img{position:absolute;display:block;max-width:none;width:138%;left:-19%;top:-9%;filter:brightness(1.12) saturate(1.04)}
+.end-page{position:absolute;z-index:2;filter:brightness(1.25) saturate(.9)}
+.end-step{position:absolute;z-index:4;pointer-events:none;user-select:none;filter:brightness(1.1) drop-shadow(0 0 6px rgba(233,205,146,.55))}
+.ending.live .end-face{animation:end-glow 3.2s ease-in-out calc(var(--i) * -.29s) infinite}
+.ending.live .end-step{animation:end-step 2.8s ease-in-out infinite}
+@keyframes end-glow{50%{filter:brightness(1.28) saturate(1.1)}}
+@keyframes end-step{50%{opacity:.72;scale:1.06}}
+.ending.paused *{animation-play-state:paused!important}
+.end-card{flex:none;margin:0 12px 14px;padding:16px;border-radius:18px;background:var(--surface);border:1px solid var(--gold-line);display:flex;flex-direction:column;gap:12px;
+  box-shadow:0 -10px 30px -20px rgba(0,0,0,.8)}
+/* 좁은 화면: 글 상자 높이를 가장 긴 칸(출처, 폰 320폭 228px)에 맞춰 고정 — 칸을 넘겨도 그림이 위아래로 움직이지 않게(사용자 2026-11-28) */
+.end-body{display:flex;flex-direction:column;justify-content:center;gap:8px;min-width:0;min-height:232px}
+.end-body h2{font-size:20px;color:var(--gold-2);word-break:keep-all}
+.end-sub,.end-line{font-family:var(--serif);font-size:15px;line-height:1.6;color:var(--ink-2);text-align:center;word-break:keep-all}
+.end-note{font-size:12px;color:var(--ink-3);text-align:center}
+.end-credits{display:grid;gap:4px;margin:0}
+.end-credits>div{display:flex;gap:10px;align-items:baseline;font-size:14px;line-height:1.5;min-width:0}
+.end-credits dt{flex:none;width:7.4em;color:var(--ink-3);font-size:13px}
+.end-credits dd{margin:0;color:var(--ink);font-family:var(--serif);min-width:0;overflow-wrap:anywhere;word-break:keep-all}
+.end-door{display:flex;justify-content:center;align-items:center;text-decoration:none;min-height:48px;text-align:center}
+.end-foot{display:flex;align-items:center;gap:10px}
+.end-count{font-size:12px;color:var(--ink-3);flex:none}
+.end-actions{display:flex;gap:8px;flex:1;justify-content:flex-end;min-width:0}
+.end-actions .btn{min-height:46px;padding:10px 16px;font-size:16px}
+.end-back{flex:1}
+@media (min-width:1024px) and (orientation:landscape){
+  .stage.ending{display:grid;grid-template-columns:minmax(0,1fr) clamp(400px,30vw,520px)}
+  .end-area{grid-column:1}
+  .end-card{grid-column:2;align-self:center;margin:0 40px 0 0;padding:28px;gap:20px;border-radius:24px;box-shadow:0 30px 60px -34px rgba(0,0,0,.9)}
+  .end-body{min-height:0}
+  .end-body h2{font-size:28px}
+  .end-sub,.end-line{font-size:18px}
+  .end-credits>div{font-size:16px}
+  .end-credits dt{font-size:15px}
+  .end-actions .btn,.end-door{min-height:56px;font-size:19px}
+}
+/* 시간 지도: 결말 뒤 '끝 화면 다시 보기'와 맨 끝의 작은 반걸음 빛(그린 그림) */
+.map-replay{margin-top:8px;min-height:36px;padding:4px 14px;font-size:14px}
+.map-step{position:absolute;z-index:1;width:9%;transform:translate(-50%,-50%);pointer-events:none;user-select:none;filter:drop-shadow(0 0 8px rgba(233,205,146,.5))}
+.map .map-step{animation:end-step 2.8s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.ending .end-face,.ending .end-step,.map .map-step{animation:none}}
+/* 홈 화면 앱: 첫 화면 설치 단추 · 아이폰 안내 창 · 새 판 알림(js/pwa.js) */
+.btn.install{display:flex;align-items:center;justify-content:center;gap:4px 8px;flex-wrap:wrap;min-height:48px;padding:8px 16px;font-size:16px}
+.btn.install small{flex-basis:100%;margin-top:0;font-size:12.5px}
+.btn.install svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.ios-veil{position:fixed;z-index:40}
+.ios-guide{max-width:360px}
+.ios-steps{margin:0;padding:0 0 0 1.4em;display:flex;flex-direction:column;gap:8px;font-size:15px;line-height:1.6;color:var(--ink);word-break:keep-all}
+.ios-steps svg{width:20px;height:20px;vertical-align:-4px;margin-right:6px;stroke:var(--sea);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.result .ios-note{font-size:13px;text-align:left;color:var(--ink-3)}
+/* 첫 화면 다듬기(2026-11-29): 뒤에 그린 그림 + 어두운 막, 큰 단추 아래 작은 보조 단추 한 줄 */
+.title-art{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.title-art img{width:100%;height:100%;object-fit:cover;object-position:50% 38%;filter:saturate(1.05)}
+.title-art::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,10,16,.3) 0%,rgba(8,10,16,.12) 34%,rgba(8,10,16,.72) 62%,rgba(8,10,16,.92) 100%)}
+.screen.has-art{justify-content:flex-end;gap:12px;padding-top:max(20px,env(safe-area-inset-top));padding-bottom:max(24px,env(safe-area-inset-bottom))}
+.screen.has-art .gate{width:min(150px,22vh);margin-top:auto;filter:drop-shadow(0 0 14px rgba(233,205,146,.45))}
+.screen.has-art h1{font-size:clamp(28px,7.5vw,40px);text-shadow:0 2px 14px rgba(0,0,0,.85)}
+.screen.has-art .motto{font-size:clamp(14px,3.9vw,18px);text-shadow:0 1px 8px rgba(0,0,0,.9)}
+.title-sub{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.title-sub .btn{flex:1 1 auto;white-space:nowrap;min-height:44px;padding:8px 12px;font-size:15px;background:rgba(10,12,18,.55);backdrop-filter:blur(3px)}
+.title-sub .btn.install{flex-wrap:nowrap;min-height:44px;font-size:15px}
+.title-sub .btn.install svg{width:18px;height:18px}
+/* 앱 내려받기 쪽으로 가는 작은 글자 링크(웹에서만, ui/title.js) */
+.title-app-link{align-self:center;padding:6px 10px;font-size:14px;color:var(--ink-3);text-decoration:underline;text-underline-offset:3px;text-shadow:0 1px 6px rgba(0,0,0,.9)}
+.title-app-link:hover,.title-app-link:focus-visible{color:var(--gold-2)}
+.update-toast{position:fixed;z-index:60;left:50%;top:calc(max(12px,env(safe-area-inset-top)) + 56px);transform:translateX(-50%);width:min(440px,calc(100vw - 24px));
+  display:flex;align-items:center;gap:12px;padding:10px 10px 10px 16px;border-radius:16px;background:var(--raise);border:1px solid var(--gold-line);
+  box-shadow:0 18px 40px -18px rgba(0,0,0,.85);animation:fadein .2s ease-out}
+.update-toast p{flex:1;min-width:0;display:flex;flex-direction:column;font-family:var(--serif);font-size:16px;color:var(--gold-2);line-height:1.35}
+.update-toast small{font-family:var(--sans);font-size:13px;color:var(--ink-3)}
+.update-toast .btn{flex:none;min-height:44px;padding:8px 16px;font-size:15px}
+/* 이어 하기: 저장 칸마다 파일 내보내기·가져오기 */
+.slot-row{display:flex;flex-direction:column;gap:6px}
+.slot-tools{display:flex;gap:8px}
+.slot-tools .btn{flex:1;min-height:40px;padding:6px 10px;font-size:14px;font-family:var(--sans);font-weight:500}
+.save-note{font-size:13px;line-height:1.6;color:var(--ink-3);text-align:center;word-break:keep-all;max-width:30em}
+.save-msg{width:100%;font-size:14px;text-align:center;border-radius:10px;padding:8px 12px;word-break:keep-all}
+.save-msg:empty{display:none}
+.save-msg.ok{color:var(--life);background:color-mix(in srgb,var(--life) 10%,transparent);border:1px solid color-mix(in srgb,var(--life) 35%,transparent)}
+.save-msg.bad{color:var(--hurt);background:color-mix(in srgb,var(--hurt) 10%,transparent);border:1px solid color-mix(in srgb,var(--hurt) 35%,transparent)}
+.save-confirm{max-width:26em;font-size:15px;line-height:1.7;color:var(--ink-2);text-align:center;word-break:keep-all}
+/* ── 전시관(설계서 10.18, ui/museum.js): 열 개의 방. 폰은 두 줄, PC는 다섯 줄 ── */
+.museum .menu-body{gap:10px}
+.museum-lead{font-size:13.5px;line-height:1.6;color:var(--ink-2);word-break:keep-all}
+.museum-sum{font-family:var(--serif);font-size:15px;font-weight:600;color:var(--gold-2)}
+.museum-msg{font-size:14px;line-height:1.5;color:var(--life);background:color-mix(in srgb,var(--life) 10%,transparent);
+  border:1px solid color-mix(in srgb,var(--life) 35%,transparent);border-radius:10px;padding:8px 12px;word-break:keep-all}
+.museum-msg:not(.on),.museum-msg:empty{display:none}
+.museum-how{font-size:13px;color:var(--ink-2);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.museum-how summary{cursor:pointer;color:var(--gold-2);font-family:var(--serif);font-weight:600;min-height:28px;display:flex;align-items:center}
+.museum-how summary:focus-visible{outline:2px solid var(--gold);outline-offset:2px;border-radius:4px}
+.museum-how ul{margin:6px 0 2px;padding-left:18px;display:flex;flex-direction:column;gap:3px;word-break:keep-all}
+.rooms{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.room{position:relative;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;
+  background:var(--surface);border:2px solid var(--line);border-radius:12px;padding:10px 8px 8px}
+.room.gold{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold-line),0 0 16px -2px var(--gold-line);
+  background:linear-gradient(var(--gold-soft),transparent 55%),var(--surface)}
+.room.locked{opacity:.55;justify-content:flex-start}
+.r-no{font-size:12px;color:var(--ink-3);letter-spacing:.06em}
+.r-gold{position:absolute;top:8px;right:8px;font-size:11px;font-weight:600;color:var(--bg);background:var(--gold);border-radius:99px;padding:0 7px;line-height:18px}
+.r-face{width:56px;height:56px;border-radius:50%;object-fit:cover;object-position:50% 18%;border:1px solid var(--gold-line);background:var(--raise);flex:none}
+.r-q{display:grid;place-items:center;font-family:var(--display);font-size:26px;color:var(--ink-3)}
+.r-city{font-family:var(--serif);font-size:15px;line-height:1.3;color:var(--ink);word-break:keep-all}
+.r-who{font-size:12.5px;color:var(--ink-2)}
+.r-stars{display:flex;gap:2px;font-size:19px;line-height:1;letter-spacing:0}
+.r-stars b{color:var(--gold);font-weight:400}
+.r-stars i{color:var(--line);font-style:normal}
+.r-recs{list-style:none;margin:2px 0 0;padding:0;font-size:12px;line-height:1.45;color:var(--ink-3);word-break:keep-all}
+.r-recs .r-boss,.r-recs .r-puzzle{color:var(--ink-2)}
+.r-btns{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;width:100%;margin-top:auto;padding-top:6px}
+.room .r-btn{flex:1 1 64px;min-height:44px;padding:6px 6px;font-size:13.5px;border-radius:9px;white-space:nowrap}
+.room.gold .r-btn{border-color:var(--gold-line)}
+.title-sub .btn.museum-open{color:var(--gold-2);border-color:var(--gold-line)}
+.result.rematch .lead{word-break:keep-all}
+@media (min-width:1024px) and (orientation:landscape){
+  .menu.museum .menu-body{display:flex;flex-direction:column;padding:16px 32px 32px;align-items:center}
+  .museum .menu-body>*{width:100%;max-width:1180px}
+  .rooms{grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+  .museum-lead{font-size:14.5px}
+  .museum-sum{font-size:17px}
+  .r-face{width:64px;height:64px}
+  .r-city{font-size:16px}
+}

@@ -1,0 +1,20 @@
+{
+  "name": "mathesis-quest-app",
+  "private": true,
+  "description": "수학사 모험 앱 포장(타우리 윈도우·맥, 캐퍼시터 안드로이드) — 게임 전체를 앱 안에 담는다",
+  "type": "module",
+  "scripts": {
+    "web": "node prepare-web.mjs",
+    "win": "node build-win.mjs",
+    "android": "node build-android.mjs",
+    "check:win": "node check-win.mjs"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.6.0",
+    "@tauri-apps/cli": "2.12.4"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.6.0",
+    "@capacitor/core": "8.6.0"
+  }
+}

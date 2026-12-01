@@ -1,0 +1,103 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
+<title>수학사 모험 앱 받기</title>
+<meta name="description" content="수학사 RPG 「수학사 모험」을 윈도우·맥·안드로이드 앱으로 받거나 아이폰 홈 화면에 추가하기">
+<meta name="theme-color" content="#0b0e14">
+<link rel="icon" href="../assets/icons/favicon-32.png">
+<link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
+<style>
+:root{--bg:#0b0e14;--card:#141a26;--line:#ffffff1c;--ink:#ece4d2;--muted:#a9adba;--gold:#d9b46a;--gold2:#f3dfae}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Noto Serif KR","Malgun Gothic","Apple SD Gothic Neo",serif}
+a{color:inherit}
+.hero{position:relative;min-height:min(74vh,600px);display:flex;align-items:flex-end;background:url(../assets/art/intro-8.webp) center 40%/cover no-repeat}
+.hero::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0b0e14f0 0%,#0b0e14b8 50%,#0b0e1433 100%),linear-gradient(0deg,var(--bg) 0%,transparent 45%)}
+.hero-in{position:relative;max-width:980px;width:100%;margin:0 auto;padding:40px 16px 34px}
+.hero img{width:84px;height:84px;border-radius:20px;box-shadow:0 0 0 1px #f3dfae55,0 10px 40px #d9b46a44}
+.hero h1{margin:14px 0 2px;font-size:clamp(34px,8vw,56px);line-height:1.2;color:var(--gold2);letter-spacing:.03em}
+.hero .sub{margin:0;color:#d8d2c2;font-size:18px}
+.hero .lead{margin:12px 0 0;max-width:32em;color:var(--muted)}
+.play{display:inline-block;margin:20px 0 6px;padding:14px 28px;border-radius:12px;background:linear-gradient(180deg,#f3dfae,#c99b4b);color:#1b1206;font-weight:800;font-size:18px;text-decoration:none}
+.note{font-size:14px;color:var(--muted)}
+main{max-width:980px;margin:0 auto;padding:0 16px 60px}
+h2{margin:40px 0 14px;font-size:24px;color:var(--gold2)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.card{display:flex;flex-direction:column;gap:6px;padding:18px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.card.mine{border-color:var(--gold);box-shadow:0 0 0 2px #d9b46a44}
+.card .ic{font-size:30px}
+.card b{font-size:19px}
+.card small{color:var(--muted);font-size:14px}
+.card p{margin:0;font-size:15px;color:#d2d0d8;flex:1}
+.mine-tag{display:none;align-self:flex-start;padding:1px 9px;border-radius:10px;background:var(--gold);color:#1b1206;font-size:13px;font-weight:700}
+.card.mine .mine-tag{display:inline-block}
+.btn{display:block;margin-top:6px;padding:11px;border-radius:10px;border:1px solid var(--gold);color:var(--gold2);text-align:center;text-decoration:none;font-weight:700}
+.btn:hover{background:#d9b46a1f}
+details{margin-bottom:10px;padding:12px 18px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+summary{cursor:pointer;font-weight:700;color:var(--gold2)}
+details ol{margin:8px 0 4px;padding-left:1.3em}
+details li{margin:3px 0}
+details p{margin:6px 0 0;font-size:14px;color:var(--muted)}
+.prose p{margin:0 0 12px;max-width:44em;color:#dcd7ca}
+.eras{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0;padding:0;list-style:none}
+.eras li{padding:4px 12px;border:1px solid var(--line);border-radius:20px;font-size:14px;color:#d2d0d8;background:#ffffff08}
+.eras li b{color:var(--gold);margin-right:4px}
+.aims{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+.aim{padding:16px 18px;border:1px solid var(--line);border-left:3px solid var(--gold);border-radius:12px;background:var(--card)}
+.aim b{display:block;margin-bottom:4px;font-size:17px;color:var(--gold2)}
+.aim p{margin:0;font-size:15px;color:#d2d0d8}
+footer{margin-top:50px;text-align:center;font-size:14px;color:#7c8196}
+</style></head><body>
+<section class="hero"><div class="hero-in">
+  <img src="../assets/icons/icon-192.png" alt="">
+  <h1>수학사 모험</h1>
+  <p class="sub">제논부터 칸토어까지, 수학자들과 시간 지도를 건너는 수학사 RPG</p>
+  <p class="lead">열 개의 도시, 열 명의 수학자. 「끝없는 반걸음」의 그림자를 쫓아 무한과 극한의 이야기를 끝까지 걸어가 보세요.</p>
+  <a class="play" href="../">▶ 설치 없이 바로 하기</a>
+  <div class="note">앱에는 그림과 목소리가 모두 들어 있어서 처음부터 인터넷 없이 할 수 있어요(약 240MB).</div>
+</div></section>
+<main>
+
+<h2>어떤 게임인가요</h2>
+<div class="prose">
+<p>기원전 5세기 엘레아의 철학자 제논은 이렇게 물었습니다. “날아가는 화살은 과녁까지 남은 거리의 반을 가야 하고, 그다음엔 또 그 반을 가야 한다. 그렇다면 화살은 언제 과녁에 닿는가?” 이 물음이 그림자가 되어 세상에 풀려났습니다. 이름은 「끝없는 반걸음」입니다.</p>
+<p>당신은 시간 지도를 따라 열 개의 도시를 건너며 그 그림자를 쫓습니다. 엘레아의 제논, 시라쿠사의 아르키메데스, 케랄라의 마다바, 케임브리지와 하노버의 뉴턴·라이프니츠, 상트페테르부르크의 오일러, 괴팅겐의 가우스, 파리의 코시, 다시 괴팅겐의 리만, 베를린의 바이어슈트라스, 그리고 마지막으로 할레의 칸토어까지. 수학자들은 동료가 되어 함께 싸우고, 저마다의 생각으로 그림자를 조금씩 붙잡습니다.</p>
+<p>전투와 동료 파티, 레벨과 장비, 도시 탐험과 곁가지 임무, 친밀도가 모두 들어 있는 본격 RPG입니다. 모든 대사에 목소리가 입혀져 있고, 장면마다 손으로 그린 그림이 펼쳐집니다. 2,400년에 걸친 「무한과 극한」의 이야기를 처음부터 끝까지 걸어가 보세요.</p>
+<ul class="eras">
+  <li><b>1</b> 엘레아</li><li><b>2</b> 시라쿠사</li><li><b>3</b> 케랄라</li><li><b>4</b> 케임브리지·하노버</li><li><b>5</b> 상트페테르부르크</li><li><b>6</b> 괴팅겐</li><li><b>7</b> 파리</li><li><b>8</b> 괴팅겐·리만</li><li><b>9</b> 베를린</li><li><b>10</b> 할레</li>
+</ul>
+</div>
+
+<h2>교육적 의도</h2>
+<div class="aims">
+  <div class="aim"><b>공부가 아니라 이야기로</b><p>계산 문제, 단원 연습, 점수로 압박하는 장치를 일부러 넣지 않았습니다. 문제집이 아니라 수학사 이야기 속으로 들어가는 경험이 되도록 했습니다. 한 장을 마쳤을 때 “수학자들이 이렇게 이어져 있었구나”, “이래서 이 사람이 대단했구나”라는 느낌이 남기를 바랍니다.</p></div>
+  <div class="aim"><b>수학자의 생각을 따라 걷기</b><p>이야기 속 선택지는 정답 맞히기가 아닙니다. 그 수학자가 실제로 떠올렸던 생각의 갈림길입니다. 다른 쪽을 골라도 벌을 받지 않습니다. 대신 그 시대 사람들이 왜 거기서 막혔는지를 보여 주고 다시 고를 수 있게 합니다. 막힘과 실패도 수학이 자라 온 과정의 일부로 경험하게 됩니다.</p></div>
+  <div class="aim"><b>수학은 2,400년의 이어달리기</b><p>제논의 역설에서 시작한 물음은 아르키메데스의 근사, 뉴턴과 라이프니츠의 미적분, 코시와 바이어슈트라스의 엄밀한 극한, 칸토어의 무한까지 이어집니다. 한 사람의 천재가 아니라 여러 세대가 질문을 물려받으며 다듬어 왔다는 것, 그리고 수학 개념에도 역사가 있다는 것을 보여 줍니다.</p></div>
+  <div class="aim"><b>보면서 깨닫는 증명</b><p>열 개의 장마다 하나씩 있는 증명 퍼즐에서는 조각을 자르고 맞추어 보며 그 장의 핵심 생각을 눈으로 확인합니다. 외우는 공식이 아니라 “왜 그렇게 되는가”를 손으로 만져 보는 경험입니다.</p></div>
+  <div class="aim"><b>역사에 정직하게</b><p>아르키메데스의 “유레카”나 어린 가우스의 1부터 100까지의 합처럼 후대에 전해진 일화는 전설이라고 밝힙니다. 소피 제르맹, 소피야 코발렙스카야처럼 오래 가려져 있던 수학자들의 이야기도 함께 비춥니다.</p></div>
+  <div class="aim"><b>누구나, 더 깊이</b><p>중학생·고등학생·대학생·성인의 네 가지 난이도로 같은 이야기를 저마다의 깊이로 즐길 수 있습니다. 더 알고 싶어지면 수학사 아틀라스 <a href="https://mathesis.mathmckay.kr/">MATHESIS</a>에서 인물과 관계를 이어서 읽을 수 있습니다.</p></div>
+</div>
+
+<h2>앱 받기</h2>
+<div class="cards" id="cards">
+  <div class="card" data-os="windows"><span class="mine-tag">이 기기</span><span class="ic">💻</span><b>윈도우</b><small>설치 파일 · 약 240MB · 윈도우 10/11</small><p>바탕화면과 시작 메뉴에 아이콘이 생겨요. F11을 누르면 전체 화면이 돼요.</p><a class="btn" href="https://github.com/kimhk35/mathesis-quest-app/releases/latest/download/mathesis-quest-setup.exe">설치 파일 받기</a></div>
+  <div class="card" data-os="mac"><span class="mine-tag">이 기기</span><span class="ic">🍏</span><b>맥</b><small>dmg · 약 240MB · macOS 11 이상</small><p>내 맥의 칩에 맞는 것을 받아요. 처음 열 때 한 번 확인이 필요해요(아래 설치 방법).</p><a class="btn" href="https://github.com/kimhk35/mathesis-quest-app/releases/latest/download/mathesis-quest-mac-arm64.dmg">맥용 받기 (M1~M4 칩)</a><a class="btn" href="https://github.com/kimhk35/mathesis-quest-app/releases/latest/download/mathesis-quest-mac-x64.dmg">맥용 받기 (인텔)</a></div>
+  <div class="card" data-os="android"><span class="mine-tag">이 기기</span><span class="ic">📱</span><b>안드로이드</b><small>APK · 약 240MB · 안드로이드 7 이상</small><p>홈 화면 아이콘으로 바로 시작해요. 와이파이에서 받기를 권해요.</p><a class="btn" href="https://github.com/kimhk35/mathesis-quest-app/releases/latest/download/mathesis-quest.apk">APK 받기</a></div>
+  <div class="card" data-os="ios"><span class="mine-tag">이 기기</span><span class="ic">🍎</span><b>아이폰 · 아이패드</b><small>사파리 · 홈 화면에 추가 · 무료</small><p>사파리로 게임을 연 다음 공유 단추(□↑) → 「홈 화면에 추가」를 누르면 아이콘이 생기고 앱처럼 열려요.</p><a class="btn" href="../">사파리로 게임 열기</a></div>
+</div>
+
+<h2>설치 방법</h2>
+<details data-os="windows"><summary>윈도우 설치판 설치하기</summary><ol><li>「설치 파일 받기」로 내려받은 파일을 더블클릭해요.</li><li>파란 「Windows의 PC 보호」 창이 뜨면 <b>추가 정보</b> → <b>실행</b>을 눌러요.</li><li>「설치」를 누르면 바탕화면에 아이콘이 생겨요.</li></ol><p>회사 인증서로 서명하지 않은 개인 제작 앱이라 처음 한 번 경고가 떠요. 지울 때는 「설정 → 앱」에서 지워요.</p></details>
+<details data-os="mac"><summary>맥 앱 설치하기</summary><ol><li>내 맥의 칩에 맞는 파일을 받아요( → 이 Mac에 관하여에서 「칩: Apple M…」이면 M1~M4, 「프로세서: Intel」이면 인텔).</li><li>받은 dmg를 더블클릭하고, 「수학사 모험」을 <b>응용 프로그램</b> 폴더로 끌어다 놓아요.</li><li>처음 한 번은 앱을 <b>오른쪽 클릭(또는 control+클릭) → 열기</b>를 누르고, 다시 묻는 창에서 「열기」를 눌러요.</li><li>그래도 막히면 「시스템 설정 → 개인정보 보호 및 보안」 아래쪽의 <b>그래도 열기</b>를 눌러요.</li></ol><p>애플 인증서로 서명하지 않은 앱이라 처음 한 번 확인이 필요해요.</p></details>
+<details data-os="android"><summary>안드로이드 앱 설치하기</summary><ol><li>「APK 받기」를 눌러 파일을 내려받아요(약 240MB라 와이파이를 권해요).</li><li>알림창이나 「내 파일 → 다운로드」에서 파일을 눌러요.</li><li>「출처를 알 수 없는 앱」을 물으면 설정에서 <b>이 출처 허용</b>을 켜고 돌아와요.</li><li>「설치」를 누르면 홈 화면에 아이콘이 생겨요.</li></ol><p>플레이 스토어 밖에서 받은 앱이라 휴대폰이 한 번 확인을 물어요. 정상이에요.</p></details>
+<details data-os="ios"><summary>아이폰 · 아이패드에 추가하기</summary><ol><li><b>사파리</b>로 <a href="../">mathquest.mathmckay.kr</a>을 열어요.</li><li>아래쪽(아이패드는 위쪽)의 공유 단추 □↑를 눌러요.</li><li>목록을 올려 「<b>홈 화면에 추가</b>」 → 「추가」를 눌러요.</li><li>홈 화면의 「수학사 모험」 아이콘으로 열면 주소창 없이 전체 화면으로 열려요.</li></ol><p>앱스토어 앱은 아니지만 아이콘·전체 화면·오프라인이 모두 돼요.</p></details>
+
+<h2>알아 두세요</h2>
+<details><summary>새 판이 나오면</summary><p>앱은 저절로 바뀌지 않아요. 인터넷이 연결돼 있으면 앱이 「새 판이 나왔어요」라고 알려 줘요. 이 쪽에서 새 앱을 받아 덮어 설치하면 저장한 모험은 그대로 남아요.</p></details>
+<details><summary>웹에서 하던 모험을 앱으로 옮기기</summary><p>앱과 브라우저는 저장을 따로 가져요. 웹의 「이어 하기」에서 「파일로 내보내기」를 한 뒤, 앱 첫 화면의 「저장 파일 가져오기」로 불러오세요.</p></details>
+
+<footer>수학사 모험 1.0 · <a href="../">게임으로 돌아가기</a> · <a href="https://mathesis.mathmckay.kr/">MATHESIS</a></footer>
+</main>
+<script src="download.js"></script>
+</body></html>

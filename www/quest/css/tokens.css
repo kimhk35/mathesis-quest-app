@@ -1,0 +1,23 @@
+/* 색·글꼴 토큰: docs/확인/화면예시-v3.html 의 :root 그대로 + MATHESIS 밝은 테마 */
+:root{
+  --bg:#0b0e14; --surface:#11151d; --raise:#191f29; --sunk:#0c1017;
+  --line:#2a3240; --hair:rgba(239,233,220,.08);
+  --ink:#f0eadd; --ink-2:#c2c6cd; --ink-3:#9098a5;
+  --gold:#d6b36a; --gold-2:#e9cd92; --gold-3:#a9884a; --gold-soft:rgba(214,179,106,.12); --gold-line:rgba(214,179,106,.36);
+  --sea:#5d9cec; --life:#45c486; --insight:#9b8df3; --hurt:#ff9357;
+  --grid:#10151e; --grid-major:#161d28;
+  --serif:'Noto Serif KR',serif; --sans:'IBM Plex Sans KR','Malgun Gothic',sans-serif; --display:'STIX Two Text','Noto Serif KR',serif;
+  color-scheme: dark;
+}
+/* 밝은 테마: MATHESIS assets/site.css 의 밝은 값(상아빛 종이).
+   테마 키는 localStorage 'mathesis-theme' ('light'|'dark'); main.js 가 읽어 data-theme 으로 맞춘다.
+   MATHESIS 본체는 data-mtheme 속성을 쓰므로 둘 다 받는다. */
+:root[data-theme='light'],:root[data-mtheme='light']{
+  color-scheme: light;
+  --bg:#f6f3ec; --surface:#fffdf9; --raise:#ffffff; --sunk:#efeae0;
+  --line:#d9d1c1; --hair:rgba(40,30,15,.09);
+  --ink:#1b1814; --ink-2:#474036; --ink-3:#6b6255;
+  --gold:#86621a; --gold-2:#7f5c15; /* 글자색으로 쓰므로 대비 4.5 이상으로 어둡게 */ --gold-3:#6e4f12; --gold-soft:rgba(134,98,26,.09); --gold-line:rgba(134,98,26,.32);
+  --sea:#1d63bd; --life:#17774a; --insight:#6451cf; --hurt:#a9470f;
+  --grid:#ebe6db; --grid-major:#e0d9cb;
+}
